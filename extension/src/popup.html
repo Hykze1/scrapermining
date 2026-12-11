@@ -1,0 +1,44 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>ScraperMining</title>
+    <style>
+      body { font-family: system-ui, sans-serif; width: 340px; padding: 12px; }
+      h1 { font-size: 15px; margin: 0 0 8px; }
+      input[type="url"] { width: 100%; padding: 6px; box-sizing: border-box; }
+      button { margin-top: 8px; width: 100%; padding: 8px; cursor: pointer; }
+      #status { margin-top: 8px; font-size: 12px; color: #555; white-space: pre-wrap; }
+      #columns { margin-top: 10px; }
+      .col-row { display: flex; align-items: center; gap: 6px; font-size: 13px; padding: 2px 0; }
+      #preview { margin-top: 10px; max-width: 100%; overflow-x: auto; }
+      #preview table { border-collapse: collapse; font-size: 11px; }
+      #preview th, #preview td {
+        border: 1px solid #ddd; padding: 3px 6px; text-align: left;
+        max-width: 140px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      #preview th { background: #f5f5f5; }
+      .preview-note { font-size: 11px; color: #777; margin-top: 4px; }
+      .export-row { display: flex; gap: 8px; }
+      .export-row button { flex: 1; }
+    </style>
+  </head>
+  <body>
+    <h1>ScraperMining</h1>
+    <input type="url" id="urlInput" placeholder="Paste a website URL..." />
+    <button id="analyzeBtn">Analyze Page</button>
+    <div id="status"></div>
+    <select id="sectionSelect" style="display:none; width:100%; margin-top:8px;"></select>
+    <div id="columns"></div>
+    <div id="preview"></div>
+    <div class="export-row">
+      <button id="extractCsvBtn" style="display:none">Export CSV</button>
+      <button id="extractJsonBtn" style="display:none">Export JSON</button>
+    </div>
+    <script src="popup/csv_export.js"></script>
+    <script src="popup/json_export.js"></script>
+    <script src="popup/preview.js"></script>
+    <script src="popup/ui.js"></script>
+    <script src="popup/popup.js"></script>
+  </body>
+</html>

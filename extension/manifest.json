@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "ScraperMining",
+  "version": "0.1.0",
+  "description": "Paste a link. Get your data.",
+  "action": {
+    "default_popup": "src/popup.html",
+    "default_title": "ScraperMining"
+  },
+  "background": {
+    "service_worker": "src/background.js"
+  },
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": ["<all_urls>"]
+}
