@@ -86,6 +86,7 @@ analyzeBtn.addEventListener("click", async () => {
       files: [
         "src/content/antibot_tier1.js",
         "src/content/dom_grouper.js",
+        "src/content/price_heuristics.js",
         "src/content/field_extractor.js",
         "src/content/detail_extractor.js",
         "src/content/group_scorer.js",

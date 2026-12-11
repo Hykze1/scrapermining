@@ -80,69 +80,21 @@ function fieldsFromMicrodata() {
   return fields;
 }
 
-const OLD_PRICE_SELECTOR = "del, s, strike, [class*='old-price' i], [class*='was-price' i], [class*='strikethrough' i]";
-const PRICE_PATTERN = /([$£€₦¥₹₵₱₩]|\b[A-Z]{3}\b)\s?[\d,.]+/;
-
-// Leaf elements only, excluding script/style — a <script> tag's textContent
-// is its own source code, which can spuriously match these text-pattern
-// heuristics (e.g. a code comment mentioning an example price).
-function leafTextElements() {
-  return Array.from(document.querySelectorAll("*")).filter(
-    (n) => n.children.length === 0 && n.tagName !== "SCRIPT" && n.tagName !== "STYLE"
-  );
-}
-
-function findOldPrice() {
-  const el = Array.from(document.querySelectorAll(OLD_PRICE_SELECTOR)).find((n) =>
-    PRICE_PATTERN.test(n.textContent)
-  );
-  return el ? el.textContent.trim() : null;
-}
-
-function findDiscount() {
-  const el = leafTextElements().find((n) => /^-?\d{1,3}%$/.test(n.textContent.trim()));
-  return el ? el.textContent.trim() : null;
-}
-
-const STOCK_PATTERN = /(\d[\d,]*)\s*(?:items?|units?)?\s*(?:in stock|left|remaining)/i;
-
-function findStockLeft() {
-  const el = leafTextElements().find((n) => STOCK_PATTERN.test(n.textContent));
-  if (!el) return null;
-  return el.textContent.match(STOCK_PATTERN)[0].trim();
-}
-
-// Shipping/delivery options are usually a short labeled list ("Pickup
-// Station — ₦1,000", "Door Delivery — ₦1,600"). Collect every leaf node
-// whose text names a delivery method AND contains a price, pairing the
-// method label with its fee.
-const SHIPPING_METHOD_PATTERN = /(pickup( station)?|home delivery|door delivery|standard shipping|express shipping)/i;
-
-function findShippingFees() {
-  const fees = {};
-  leafTextElements().forEach((n) => {
-    const text = n.textContent.trim();
-    if (!SHIPPING_METHOD_PATTERN.test(text) || !PRICE_PATTERN.test(text)) return;
-    const method = text.match(SHIPPING_METHOD_PATTERN)[0];
-    const price = text.match(PRICE_PATTERN)[0];
-    fees[method] = price;
-  });
-  return fees;
-}
-
 function fieldsFromHeuristics() {
+  const { findOldPrice, findDiscount, findStockLeft, findShippingFees } =
+    window.ScraperMining.priceHeuristics;
   const fields = {};
 
-  const oldPrice = findOldPrice();
+  const oldPrice = findOldPrice(document);
   if (oldPrice) fields["Old Price"] = oldPrice;
 
-  const discount = findDiscount();
+  const discount = findDiscount(document);
   if (discount) fields["Discount"] = discount;
 
-  const stock = findStockLeft();
+  const stock = findStockLeft(document);
   if (stock) fields["Stock Left"] = stock;
 
-  const shippingFees = findShippingFees();
+  const shippingFees = findShippingFees(document);
   Object.entries(shippingFees).forEach(([method, price]) => {
     fields[`Shipping (${method})`] = price;
   });
@@ -165,6 +117,16 @@ window.ScraperMining.extractProductDetail = function extractProductDetail() {
     if (h1) fields["Title"] = h1.textContent.trim();
   }
   if (!fields["URL"]) fields["URL"] = location.href;
+
+  // Rating fallback — only when structured data (JSON-LD/microdata) didn't
+  // already supply it, since this text-pattern match is less reliable.
+  if (!fields["Rating"]) {
+    const rating = window.ScraperMining.priceHeuristics.findRating(document);
+    if (rating) {
+      fields["Rating"] = rating.value;
+      fields["Review Count"] = rating.count;
+    }
+  }
 
   const hasPrice = fields["New Price"] || fields["Old Price"];
   if (!hasPrice) return null;

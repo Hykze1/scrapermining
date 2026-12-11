@@ -51,11 +51,51 @@ window.ScraperMining.extractFieldsFromRecord = function extractFieldsFromRecord(
   const link = el.querySelector("a[href]");
   if (link) fields["URL"] = link.href;
 
-  const heading = el.querySelector("h1,h2,h3,h4,strong,b") || el.querySelector("a");
-  if (heading) fields["Title"] = heading.textContent.trim();
+  // Many storefront cards wrap the whole card (name + rating + price +
+  // discount badge) in a single <a> with no heading tag inside — falling
+  // back to that anchor's full textContent then grabs all of it concatenated
+  // as "the title". Prefer a dedicated name/title element (an extremely
+  // common class/itemprop convention across e-commerce sites) first.
+  const TITLE_SELECTOR = '[class*="name" i], [class*="title" i], [itemprop="name"]';
+  const heading = el.querySelector(TITLE_SELECTOR) || el.querySelector("h1,h2,h3,h4,strong,b");
+  if (heading) {
+    fields["Title"] = heading.textContent.trim();
+  } else if (link) {
+    // Last resort: the whole anchor's text. Trim off anything from the
+    // price onward (rating/price/discount reliably follow the name in these
+    // concatenated card layouts) so the title isn't duplicated noise.
+    let title = link.textContent.trim();
+    if (priceEl) {
+      const priceText = priceEl.textContent.trim();
+      const idx = title.indexOf(priceText);
+      if (idx > 0) title = title.slice(0, idx).trim();
+    }
+    fields["Title"] = title;
+  }
 
   const text = el.textContent.trim().replace(/\s+/g, " ");
   fields["Text"] = text.slice(0, 300);
+
+  // Fields a card doesn't expose via plain structure but commonly renders as
+  // text (rating, old/strikethrough price, discount badge, stock count) —
+  // shared with detail_extractor.js's single-product-page heuristics.
+  const { findOldPrice, findDiscount, findStockLeft, findRating } =
+    window.ScraperMining.priceHeuristics;
+
+  const oldPrice = findOldPrice(el);
+  if (oldPrice) fields["Old Price"] = oldPrice;
+
+  const discount = findDiscount(el);
+  if (discount) fields["Discount"] = discount;
+
+  const stock = findStockLeft(el);
+  if (stock) fields["Stock Left"] = stock;
+
+  const rating = findRating(el);
+  if (rating) {
+    fields["Rating"] = rating.value;
+    fields["Review Count"] = rating.count;
+  }
 
   return fields;
 };

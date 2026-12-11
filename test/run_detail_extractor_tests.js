@@ -6,6 +6,7 @@
 const { chromium } = require("playwright");
 const path = require("path");
 
+const HEURISTICS_PATH = path.resolve(__dirname, "../extension/src/content/price_heuristics.js");
 const EXTRACTOR_PATH = path.resolve(__dirname, "../extension/src/content/detail_extractor.js");
 const FIXTURES_DIR = path.resolve(__dirname, "fixtures");
 
@@ -75,6 +76,7 @@ function checkFields(actual, expected) {
     const page = await browser.newPage();
     const fixturePath = path.join(FIXTURES_DIR, testCase.fixture);
     await page.goto(`file://${fixturePath}`, { waitUntil: "load" });
+    await page.addScriptTag({ path: HEURISTICS_PATH });
     await page.addScriptTag({ path: EXTRACTOR_PATH });
 
     const result = await page.evaluate(() => window.ScraperMining.extractProductDetail());
