@@ -83,6 +83,15 @@ function fieldsFromMicrodata() {
 const OLD_PRICE_SELECTOR = "del, s, strike, [class*='old-price' i], [class*='was-price' i], [class*='strikethrough' i]";
 const PRICE_PATTERN = /([$£€₦¥₹₵₱₩]|\b[A-Z]{3}\b)\s?[\d,.]+/;
 
+// Leaf elements only, excluding script/style — a <script> tag's textContent
+// is its own source code, which can spuriously match these text-pattern
+// heuristics (e.g. a code comment mentioning an example price).
+function leafTextElements() {
+  return Array.from(document.querySelectorAll("*")).filter(
+    (n) => n.children.length === 0 && n.tagName !== "SCRIPT" && n.tagName !== "STYLE"
+  );
+}
+
 function findOldPrice() {
   const el = Array.from(document.querySelectorAll(OLD_PRICE_SELECTOR)).find((n) =>
     PRICE_PATTERN.test(n.textContent)
@@ -91,19 +100,14 @@ function findOldPrice() {
 }
 
 function findDiscount() {
-  const el = Array.from(document.querySelectorAll("*")).find((n) => {
-    const text = n.textContent.trim();
-    return n.children.length === 0 && /^-?\d{1,3}%$/.test(text);
-  });
+  const el = leafTextElements().find((n) => /^-?\d{1,3}%$/.test(n.textContent.trim()));
   return el ? el.textContent.trim() : null;
 }
 
 const STOCK_PATTERN = /(\d[\d,]*)\s*(?:items?|units?)?\s*(?:in stock|left|remaining)/i;
 
 function findStockLeft() {
-  const el = Array.from(document.querySelectorAll("*")).find(
-    (n) => n.children.length === 0 && STOCK_PATTERN.test(n.textContent)
-  );
+  const el = leafTextElements().find((n) => STOCK_PATTERN.test(n.textContent));
   if (!el) return null;
   return el.textContent.match(STOCK_PATTERN)[0].trim();
 }
@@ -116,8 +120,7 @@ const SHIPPING_METHOD_PATTERN = /(pickup( station)?|home delivery|door delivery|
 
 function findShippingFees() {
   const fees = {};
-  document.querySelectorAll("*").forEach((n) => {
-    if (n.children.length > 0) return;
+  leafTextElements().forEach((n) => {
     const text = n.textContent.trim();
     if (!SHIPPING_METHOD_PATTERN.test(text) || !PRICE_PATTERN.test(text)) return;
     const method = text.match(SHIPPING_METHOD_PATTERN)[0];
