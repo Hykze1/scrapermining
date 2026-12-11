@@ -8,8 +8,12 @@
 // the user picks which section to extract in the popup.
 
 (function detect() {
-  const { findAllGoodSections, extractFieldsFromRecord, isValidExtraction } =
-    window.ScraperMining;
+  const {
+    findAllGoodSections,
+    extractFieldsFromRecord,
+    isValidExtraction,
+    extractProductDetail,
+  } = window.ScraperMining;
 
   const candidates = findAllGoodSections();
   const sections = [];
@@ -22,6 +26,14 @@
     records.forEach((r) => Object.keys(r).forEach((k) => columnSet.add(k)));
 
     sections.push({ label: candidate.label, columns: Array.from(columnSet), records });
+  }
+
+  // A single product detail page (not a listing) has no repeating section
+  // for findAllGoodSections() to find — it's one record with many labeled
+  // fields, so it's detected and extracted separately.
+  const detail = extractProductDetail();
+  if (detail) {
+    sections.unshift({ label: "Product Detail", columns: Object.keys(detail), records: [detail] });
   }
 
   if (sections.length === 0) {
