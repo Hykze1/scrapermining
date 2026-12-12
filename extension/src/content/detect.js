@@ -17,6 +17,13 @@
 
   const candidates = findAllGoodSections();
   const sections = [];
+  // Parallel array of the raw DOM candidate behind each entry in `sections`
+  // (null for the synthetic "Product Detail" entry below), kept on window so
+  // a later executeScript call in the same tab (e.g. the "Scrape Full
+  // Section" carousel-expansion fallback) can re-reach the live DOM nodes —
+  // results returned from executeScript must be serializable, so the nodes
+  // themselves can't travel back to the popup directly.
+  const sectionCandidates = [];
 
   for (const candidate of candidates) {
     const records = candidate.children.map(extractFieldsFromRecord);
@@ -25,16 +32,34 @@
     const columnSet = new Set();
     records.forEach((r) => Object.keys(r).forEach((k) => columnSet.add(k)));
 
-    sections.push({ label: candidate.label, columns: Array.from(columnSet), records });
+    sections.push({
+      label: candidate.label,
+      sourceUrl: candidate.sourceUrl || null,
+      columns: Array.from(columnSet),
+      records,
+    });
+    sectionCandidates.push(candidate);
   }
 
   // A single product detail page (not a listing) has no repeating section
   // for findAllGoodSections() to find — it's one record with many labeled
-  // fields, so it's detected and extracted separately.
-  const detail = extractProductDetail();
+  // fields, so it's detected and extracted separately. When real repeating
+  // sections WERE found (e.g. a retail homepage with several carousels),
+  // require structured data before trusting the heuristics-only path, since
+  // such pages almost always have some stray price/discount/stock text
+  // somewhere that would otherwise false-positive as a "detail page".
+  const detail = extractProductDetail(sections.length > 0);
   if (detail) {
-    sections.unshift({ label: "Product Detail", columns: Object.keys(detail), records: [detail] });
+    sections.unshift({
+      label: "Product Detail",
+      columns: Object.keys(detail),
+      records: [detail],
+      isSingleProductDetail: true,
+    });
+    sectionCandidates.unshift(null);
   }
+
+  window.ScraperMining.__sectionCandidates = sectionCandidates;
 
   if (sections.length === 0) {
     return { sections: [], valid: false, reason: "no_repeating_group" };

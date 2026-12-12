@@ -109,7 +109,7 @@ function fieldsFromHeuristics() {
 
   const shippingFees = findShippingFees(document);
   Object.entries(shippingFees).forEach(([method, price]) => {
-    fields[`Shipping (${method})`] = price;
+    fields[`${method} Fee`] = price;
   });
 
   return fields;
@@ -117,10 +117,25 @@ function fieldsFromHeuristics() {
 
 // Returns null when the page doesn't look like a product detail page (no
 // price found anywhere), so the caller can fall back to section detection.
-window.ScraperMining.extractProductDetail = function extractProductDetail() {
+//
+// requireStructuredData: when true, refuses to call the page a product
+// detail page unless schema.org JSON-LD/microdata Product data is present.
+// Callers pass this when the page already has real repeating sections
+// elsewhere (e.g. a retail homepage with several carousels) — on such a
+// page, stray discount/stock/price-looking text is near-guaranteed
+// somewhere, so the heuristics-only path alone is too easily tripped into a
+// false positive. Structured data is a much stronger signal since a real
+// detail page emits it on purpose (for SEO), so it's safe to trust even
+// when sections exist elsewhere on the page.
+window.ScraperMining.extractProductDetail = function extractProductDetail(requireStructuredData) {
   const product = findProductJsonLd();
+  const microdataFields = fieldsFromMicrodata();
+  if (requireStructuredData && !product && !microdataFields["Title"] && !microdataFields["New Price"]) {
+    return null;
+  }
+
   const fields = {
-    ...fieldsFromMicrodata(),
+    ...microdataFields,
     ...fieldsFromJsonLd(product),
     ...fieldsFromHeuristics(),
   };

@@ -2,7 +2,9 @@
 // clicking it. Returns info the popup can show/use; does not auto-paginate yet
 // (multi-page crawling is a later Phase 1 increment, not this first pass).
 
-(function detectPagination() {
+window.ScraperMining = window.ScraperMining || {};
+
+window.ScraperMining.detectPagination = function detectPagination() {
   const NEXT_TEXT_MARKERS = ["next", "load more", "show more", "»", "›"];
 
   function textMatchesNext(el) {
@@ -54,4 +56,9 @@
   }
 
   return { type: "none" };
-})();
+};
+
+// Preserve existing behavior for callers (e.g. popup.js) that inject this
+// file alone via chrome.scripting.executeScript and read the file's own
+// top-level return value as the executeScript result.
+window.ScraperMining.detectPagination();

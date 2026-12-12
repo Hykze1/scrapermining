@@ -56,3 +56,7 @@ window.ScraperMiningPopup.getSelectedSectionIndex = function getSelectedSectionI
   if (select.style.display === "none" || !select.value) return 0;
   return parseInt(select.value, 10);
 };
+
+window.ScraperMiningPopup.setScrapeFullButtonVisible = function setScrapeFullButtonVisible(visible) {
+  document.getElementById("scrapeFullBtn").style.display = visible ? "block" : "none";
+};

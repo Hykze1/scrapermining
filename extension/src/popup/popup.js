@@ -10,6 +10,7 @@ const {
   renderSections,
   getSelectedSectionIndex,
   renderPreview,
+  setScrapeFullButtonVisible,
 } = window.ScraperMiningPopup;
 const { exportToCsv, exportToJson } = window.ScraperMiningPopup;
 
@@ -18,8 +19,14 @@ const analyzeBtn = document.getElementById("analyzeBtn");
 const extractCsvBtn = document.getElementById("extractCsvBtn");
 const extractJsonBtn = document.getElementById("extractJsonBtn");
 const sectionSelect = document.getElementById("sectionSelect");
+const scrapeFullBtn = document.getElementById("scrapeFullBtn");
+
+// Safety cap on how many listing pages "Scrape Full Section" will follow,
+// so a misdetected/infinite pagination loop can't run forever.
+const MAX_CRAWL_PAGES = 50;
 
 let lastSections = null;
+let lastTabId = null;
 
 // Some SPA-heavy pages (e.g. Yahoo Finance, with persistent background
 // XHR/websocket activity for live-updating data) never fire a "complete"
@@ -50,6 +57,109 @@ async function getOrCreateTabForUrl(url) {
   });
 }
 
+// Navigates an already-open tab to a new URL and waits for load, same
+// "complete" + bounded-fallback approach as getOrCreateTabForUrl above, but
+// for a tab we already have (no active-tab query needed).
+function navigateTabTo(tabId, url) {
+  return new Promise((resolve) => {
+    let settled = false;
+    function finish() {
+      if (settled) return;
+      settled = true;
+      chrome.tabs.onUpdated.removeListener(listener);
+      resolve();
+    }
+    function listener(updatedTabId, info) {
+      if (updatedTabId === tabId && info.status === "complete") finish();
+    }
+    chrome.tabs.onUpdated.addListener(listener);
+    chrome.tabs.update(tabId, { url });
+    setTimeout(finish, TAB_COMPLETE_FALLBACK_MS);
+  });
+}
+
+function mergeColumns(records) {
+  const columnSet = new Set();
+  records.forEach((r) => Object.keys(r).forEach((k) => columnSet.add(k)));
+  return Array.from(columnSet);
+}
+
+// Follows a section's "view all" link and pages through every page of its
+// full listing, aggregating records. Bails out early (keeping whatever was
+// collected so far) on a missing/failing extraction rather than losing all
+// progress.
+const LISTING_EXTRACTOR_FILES = [
+  "src/content/dom_grouper.js",
+  "src/content/price_heuristics.js",
+  "src/content/field_extractor.js",
+  "src/content/group_scorer.js",
+  "src/content/extraction_validator.js",
+  "src/content/pagination.js",
+  "src/content/listing_page_extractor.js",
+];
+
+async function crawlFullListing(tabId, sourceUrl, label) {
+  const allRecords = [];
+  let url = sourceUrl;
+  let navigate = true;
+
+  for (let page = 1; page <= MAX_CRAWL_PAGES; page++) {
+    setStatus(`Scraping "${label}": page ${page}...`);
+    if (navigate) await navigateTabTo(tabId, url);
+
+    const [{ result }] = await chrome.scripting.executeScript({
+      target: { tabId },
+      files: LISTING_EXTRACTOR_FILES,
+    });
+
+    const pagination = result?.pagination;
+    const isInPlaceClick = navigate === false;
+
+    if (result && result.records && result.records.length > 0) {
+      if (isInPlaceClick) {
+        // A "load more" click appends to the SAME page rather than
+        // navigating, so this extraction's full result already includes
+        // everything accumulated so far — replace, don't append, or every
+        // earlier record would be duplicated on each subsequent click.
+        allRecords.length = 0;
+        allRecords.push(...result.records);
+      } else {
+        allRecords.push(...result.records);
+      }
+    }
+
+    if (!pagination || pagination.type === "none") break;
+
+    if (pagination.target) {
+      url = pagination.target;
+      navigate = true;
+    } else if (pagination.clickSelector) {
+      // A "load more"-style control that appends content in place rather
+      // than navigating (common for SPA grids) — click it and re-extract
+      // without navigating away.
+      const [{ result: clicked }] = await chrome.scripting.executeScript({
+        target: { tabId },
+        func: (selector) => {
+          const el = document.querySelector(selector);
+          if (el) {
+            el.click();
+            return true;
+          }
+          return false;
+        },
+        args: [pagination.clickSelector],
+      });
+      if (!clicked) break;
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      navigate = false;
+    } else {
+      break;
+    }
+  }
+
+  return allRecords;
+}
+
 function refreshPreview() {
   const section = lastSections[getSelectedSectionIndex()];
   const checked = getCheckedColumns();
@@ -60,6 +170,7 @@ function showSection(index) {
   const section = lastSections[index];
   renderColumns(section.columns, refreshPreview);
   setExtractButtonVisible(true);
+  setScrapeFullButtonVisible(!section.isSingleProductDetail);
   renderPreview(section.records, section.columns);
 }
 
@@ -79,6 +190,7 @@ analyzeBtn.addEventListener("click", async () => {
 
   try {
     const tabId = await getOrCreateTabForUrl(url);
+    lastTabId = tabId;
 
     setStatus("Detecting repeating structures and columns...");
     const [{ result }] = await chrome.scripting.executeScript({
@@ -133,6 +245,48 @@ analyzeBtn.addEventListener("click", async () => {
 sectionSelect.addEventListener("change", () => {
   if (!lastSections) return;
   showSection(getSelectedSectionIndex());
+});
+
+scrapeFullBtn.addEventListener("click", async () => {
+  if (!lastSections || lastTabId == null) return;
+
+  const index = getSelectedSectionIndex();
+  const section = lastSections[index];
+  if (section.isSingleProductDetail) return;
+
+  scrapeFullBtn.disabled = true;
+  try {
+    let records;
+
+    if (section.sourceUrl) {
+      records = await crawlFullListing(lastTabId, section.sourceUrl, section.label);
+    } else {
+      setStatus(`No "view all" link found for "${section.label}" — trying to expand it in place...`);
+      await chrome.scripting.executeScript({
+        target: { tabId: lastTabId },
+        files: ["src/content/carousel_expander.js"],
+      });
+      const [{ result: expandResult }] = await chrome.scripting.executeScript({
+        target: { tabId: lastTabId },
+        func: (idx) => window.ScraperMining.expandSectionInPlace(idx),
+        args: [index],
+      });
+      records = expandResult?.records && expandResult.records.length > 0 ? expandResult.records : section.records;
+    }
+
+    if (records && records.length > 0) {
+      lastSections[index] = { ...section, records, columns: mergeColumns(records) };
+    }
+
+    setStatus(`"${section.label}": ${lastSections[index].records.length} records total.`);
+    renderSections(lastSections);
+    sectionSelect.value = String(index);
+    showSection(index);
+  } catch (err) {
+    setStatus("Error scraping full section: " + err.message);
+  } finally {
+    scrapeFullBtn.disabled = false;
+  }
 });
 
 extractCsvBtn.addEventListener("click", () => {

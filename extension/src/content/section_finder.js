@@ -6,8 +6,33 @@
 
 window.ScraperMining = window.ScraperMining || {};
 
+const VIEW_ALL_TEXT_PATTERN = /^(view all|see all|shop all|view more|show all)\b/i;
+
+// A heading wrapped in (or containing) a link is usually the section's own
+// "view all" / "see more" destination — e.g. a "Clearance Sale" homepage
+// carousel heading links to the full /mlp-clearance-sale/ listing page. A
+// dedicated "View All" sibling link near the heading is the other common
+// pattern. Either gives us a URL to crawl for the section's full record set.
+function findSourceUrlNear(heading) {
+  if (!heading) return null;
+
+  const headingLink = heading.matches("a") ? heading : heading.querySelector("a[href]");
+  if (headingLink && headingLink.href) return headingLink.href;
+
+  const container = heading.closest("header") || heading.parentElement;
+  if (container) {
+    const viewAllLink = Array.from(container.querySelectorAll("a[href]")).find((a) =>
+      VIEW_ALL_TEXT_PATTERN.test((a.textContent || "").trim())
+    );
+    if (viewAllLink) return viewAllLink.href;
+  }
+
+  return null;
+}
+
 // Walk up from a candidate group looking for the nearest preceding heading —
-// that's usually the section's human-readable name ("Flash Sales", etc).
+// that's usually the section's human-readable name ("Flash Sales", etc) —
+// and, alongside it, any "view all"/full-listing link for the section.
 window.ScraperMining.findLabelForGroup = function findLabelForGroup(candidate) {
   let node = candidate.parent;
   for (let hops = 0; hops < 4 && node; hops++) {
@@ -17,7 +42,7 @@ window.ScraperMining.findLabelForGroup = function findLabelForGroup(candidate) {
         ? sibling
         : sibling.querySelector("h1,h2,h3,h4");
       if (heading && heading.textContent.trim()) {
-        return heading.textContent.trim();
+        return { label: heading.textContent.trim(), sourceUrl: findSourceUrlNear(heading) };
       }
       sibling = sibling.previousElementSibling;
     }
@@ -48,7 +73,9 @@ window.ScraperMining.findAllGoodSections = function findAllGoodSections(maxSecti
     });
     if (overlapsExisting) continue;
 
-    const label = findLabelForGroup(candidate) || `Section ${picked.length + 1}`;
+    const found = findLabelForGroup(candidate);
+    const label = found?.label || `Section ${picked.length + 1}`;
+    const sourceUrl = found?.sourceUrl || null;
 
     // A different nesting level around the same conceptual content (e.g. an
     // outer "quote" wrapper and an inner element within each quote) can both
@@ -60,7 +87,7 @@ window.ScraperMining.findAllGoodSections = function findAllGoodSections(maxSecti
     );
     if (isDuplicateLabel) continue;
 
-    picked.push({ ...candidate, label });
+    picked.push({ ...candidate, label, sourceUrl });
     if (picked.length >= maxSections) break;
   }
   return picked;

@@ -53,6 +53,20 @@ const CASES = [
     expectNull: true,
   },
   {
+    // Reproduces the real Jumia-homepage bug: a page with a real repeating
+    // card section (so detect.js would call extractProductDetail with
+    // requireStructuredData=true) and scattered discount/old-price/stock
+    // text elsewhere on the page, but no JSON-LD/microdata Product data at
+    // all. Without requireStructuredData, the heuristics alone would (and
+    // did, in production) false-positive this as a single product detail
+    // page. With requireStructuredData=true, it must return null so
+    // detect.js doesn't inject a bogus "Product Detail" section ahead of
+    // the real ones.
+    fixture: "homepage_with_sections_negative.html",
+    requireStructuredData: true,
+    expectNull: true,
+  },
+  {
     // Built from markup the user pasted directly off a live Jumia detail
     // page — no JSON-LD/microdata at all, so every field here must come
     // from the DOM heuristics (computed-style old price, DOM new-price
@@ -67,8 +81,8 @@ const CASES = [
       Discount: "17%",
       Rating: "3.9",
       "Review Count": "17123",
-      "Shipping (Pickup Station)": "₦ 1,000",
-      "Shipping (Door Delivery)": "₦ 1,600",
+      "Pickup Station Fee": "₦ 1,000",
+      "Door Delivery Fee": "₦ 1,600",
     },
   },
 ];
@@ -98,7 +112,10 @@ function checkFields(actual, expected) {
     await page.addScriptTag({ path: HEURISTICS_PATH });
     await page.addScriptTag({ path: EXTRACTOR_PATH });
 
-    const result = await page.evaluate(() => window.ScraperMining.extractProductDetail());
+    const result = await page.evaluate(
+      (requireStructuredData) => window.ScraperMining.extractProductDetail(requireStructuredData),
+      testCase.requireStructuredData || false
+    );
     await page.close();
 
     console.log(`\n=== ${testCase.fixture} ===`);
