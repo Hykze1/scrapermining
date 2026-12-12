@@ -7,7 +7,7 @@
 // and "Flash Sales" carousels on a retail site are each their own section), not just one —
 // the user picks which section to extract in the popup.
 
-(function detect() {
+(async function detect() {
   const {
     findAllGoodSections,
     extractFieldsFromRecord,
@@ -15,14 +15,65 @@
     extractProductDetail,
   } = window.ScraperMining;
 
-  if (window.ScraperMining.dismissCookieBanner) {
-    window.ScraperMining.dismissCookieBanner();
-  }
-  if (window.ScraperMining.dismissPromoModal) {
-    window.ScraperMining.dismissPromoModal();
+  // Top-level safety net: whatever goes wrong below (including inside
+  // findAllGoodSections/extractProductDetail themselves), always resolve to
+  // a well-formed result rather than letting an uncaught error propagate out
+  // of executeScript as an undefined result with no explanation.
+  try {
+    return await runDetection();
+  } catch (err) {
+    return { sections: [], valid: false, reason: "error", message: String(err && err.message) };
   }
 
-  const candidates = findAllGoodSections();
+  async function runDetection() {
+  try {
+    if (window.ScraperMining.dismissCookieBanner) {
+      window.ScraperMining.dismissCookieBanner();
+    }
+  } catch {
+    // Never let an overlay-dismissal failure block detection itself.
+  }
+  try {
+    if (window.ScraperMining.dismissPromoModal) {
+      window.ScraperMining.dismissPromoModal();
+    }
+  } catch {
+    // Same as above.
+  }
+
+  // Many homepages (e.g. Konga) only mount most of their carousel sections
+  // once the user scrolls near them — scan the DOM as-is immediately after
+  // load and most sections simply aren't there yet to find. But scrolling is
+  // itself a risk on some sites (virtualized carousels that unmount
+  // off-screen cards, layout quirks, etc.), so: capture a baseline BEFORE
+  // scrolling, try the scroll, and only keep the post-scroll result if it
+  // found at least as much as the baseline — otherwise fall back to what was
+  // there to begin with. A thrown error during the scroll attempt is caught
+  // and treated the same way: fall back to the baseline, never let a lazy
+  // -load failure break detection entirely.
+  const candidatesBeforeScroll = findAllGoodSections();
+  const totalRecords = (list) => list.reduce((sum, c) => sum + c.children.length, 0);
+
+  let candidates = candidatesBeforeScroll;
+  if (window.ScraperMining.triggerLazyLoad) {
+    try {
+      await window.ScraperMining.triggerLazyLoad();
+      const candidatesAfterScroll = findAllGoodSections();
+      // Compare total records across all sections, not just section count —
+      // a site whose carousel virtualizes/unmounts off-screen cards while
+      // scrolling could keep the same number of sections but with fewer
+      // records in each, which a section-count-only check would miss.
+      if (
+        candidatesAfterScroll.length >= candidatesBeforeScroll.length &&
+        totalRecords(candidatesAfterScroll) >= totalRecords(candidatesBeforeScroll)
+      ) {
+        candidates = candidatesAfterScroll;
+      }
+    } catch {
+      candidates = candidatesBeforeScroll;
+    }
+  }
+
   const sections = [];
   // Parallel array of the raw DOM candidate behind each entry in `sections`
   // (null for the synthetic "Product Detail" entry below), kept on window so
@@ -73,4 +124,5 @@
   }
 
   return { sections, valid: true };
+  }
 })();
