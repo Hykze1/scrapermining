@@ -30,6 +30,30 @@ function findSourceUrlNear(heading) {
   return null;
 }
 
+// Not every site marks its section title up as an actual h1-h4 — some
+// (e.g. Konga) just style a plain <div>/<span> to look like a heading. When
+// no semantic heading tag is present, fall back to the first short, leaf-ish
+// piece of text in the sibling that isn't itself a "view all" link — that's
+// usually the title sharing a header row with the view-all link (e.g.
+// "Today's Deals - Unbeatable PriceSee all items" is really a title leaf
+// plus a separate "See all items" link leaf side by side).
+const HEADING_LIKE_MAX_TEXT_LENGTH = 60;
+
+function findHeadingLikeText(sibling) {
+  const leaves = Array.from(sibling.querySelectorAll("*")).filter(
+    (n) => n.children.length === 0
+  );
+  const candidate = leaves.find((n) => {
+    const text = n.textContent.trim();
+    return (
+      text.length > 0 &&
+      text.length <= HEADING_LIKE_MAX_TEXT_LENGTH &&
+      !VIEW_ALL_TEXT_PATTERN.test(text)
+    );
+  });
+  return candidate ? candidate.textContent.trim() : null;
+}
+
 // Walk up from a candidate group looking for the nearest preceding heading —
 // that's usually the section's human-readable name ("Flash Sales", etc) —
 // and, alongside it, any "view all"/full-listing link for the section.
@@ -43,6 +67,10 @@ window.ScraperMining.findLabelForGroup = function findLabelForGroup(candidate) {
         : sibling.querySelector("h1,h2,h3,h4");
       if (heading && heading.textContent.trim()) {
         return { label: heading.textContent.trim(), sourceUrl: findSourceUrlNear(heading) };
+      }
+      const headingLikeText = findHeadingLikeText(sibling);
+      if (headingLikeText) {
+        return { label: headingLikeText, sourceUrl: findSourceUrlNear(sibling) };
       }
       sibling = sibling.previousElementSibling;
     }

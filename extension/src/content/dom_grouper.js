@@ -12,7 +12,7 @@ window.ScraperMining.classSignature = function classSignature(el) {
 // category list) and should be deprioritised relative to real content grids.
 window.ScraperMining.looksLikeNavContainer = function looksLikeNavContainer(parent) {
   const cls = (parent.className || "").toString().toLowerCase();
-  if (parent.closest && parent.closest("nav, aside")) return true;
+  if (parent.closest && parent.closest("nav, aside, footer")) return true;
   // Not restricted to UL/OL: a styled-components DIV like
   // "LanguageDropdown-styles__DropdownContentTableStyled..." (BBC's language
   // switcher) is exactly this kind of boilerplate wearing a different tag.
