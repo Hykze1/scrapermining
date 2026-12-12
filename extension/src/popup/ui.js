@@ -60,3 +60,7 @@ window.ScraperMiningPopup.getSelectedSectionIndex = function getSelectedSectionI
 window.ScraperMiningPopup.setScrapeFullButtonVisible = function setScrapeFullButtonVisible(visible) {
   document.getElementById("scrapeFullBtn").style.display = visible ? "block" : "none";
 };
+
+window.ScraperMiningPopup.setFetchFeesButtonVisible = function setFetchFeesButtonVisible(visible) {
+  document.getElementById("fetchFeesBtn").style.display = visible ? "block" : "none";
+};

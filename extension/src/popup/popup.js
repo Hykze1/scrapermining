@@ -11,6 +11,7 @@ const {
   getSelectedSectionIndex,
   renderPreview,
   setScrapeFullButtonVisible,
+  setFetchFeesButtonVisible,
 } = window.ScraperMiningPopup;
 const { exportToCsv, exportToJson } = window.ScraperMiningPopup;
 
@@ -20,6 +21,11 @@ const extractCsvBtn = document.getElementById("extractCsvBtn");
 const extractJsonBtn = document.getElementById("extractJsonBtn");
 const sectionSelect = document.getElementById("sectionSelect");
 const scrapeFullBtn = document.getElementById("scrapeFullBtn");
+const fetchFeesBtn = document.getElementById("fetchFeesBtn");
+
+// Safety cap on how many individual product pages "Fetch Delivery Fees"
+// will visit per section, since each fetched fee means one extra page load.
+const MAX_FEE_FETCHES = 60;
 
 // Safety cap on how many listing pages "Scrape Full Section" will follow,
 // so a misdetected/infinite pagination loop can't run forever.
@@ -87,6 +93,41 @@ function mergeColumns(records) {
   const columnSet = new Set();
   records.forEach((r) => Object.keys(r).forEach((k) => columnSet.add(k)));
   return Array.from(columnSet);
+}
+
+const DELIVERY_FEE_EXTRACTOR_FILES = [
+  "src/content/cookie_consent.js",
+  "src/content/price_heuristics.js",
+  "src/content/delivery_fee_extractor.js",
+];
+
+// A listing/card section never has fee data on the card itself (Jumia only
+// renders delivery fees on a product's own page), so this visits each
+// record's own URL one at a time and merges the fees back in. Opt-in and
+// capped, since it costs one extra page load per record.
+async function fetchDeliveryFeesForSection(tabId, records) {
+  const updated = [];
+  let fetched = 0;
+
+  for (const record of records) {
+    if (!record.URL || fetched >= MAX_FEE_FETCHES) {
+      updated.push(record);
+      continue;
+    }
+
+    fetched++;
+    setStatus(`Fetching delivery fees: ${fetched}/${Math.min(records.length, MAX_FEE_FETCHES)}...`);
+    await navigateTabTo(tabId, record.URL);
+
+    const [{ result: fees }] = await chrome.scripting.executeScript({
+      target: { tabId },
+      files: DELIVERY_FEE_EXTRACTOR_FILES,
+    });
+
+    updated.push({ ...record, ...(fees || {}) });
+  }
+
+  return updated;
 }
 
 // Follows a section's "view all" link and pages through every page of its
@@ -185,6 +226,14 @@ function showSection(index) {
   renderColumns(section.columns, refreshPreview);
   setExtractButtonVisible(true);
   setScrapeFullButtonVisible(!section.isSingleProductDetail);
+  // Only offer fee-fetching for a card/listing section (not the synthetic
+  // "Product Detail" entry, which already has its own fees) that has records
+  // with a URL to visit and doesn't already have the fee columns.
+  const canFetchFees =
+    !section.isSingleProductDetail &&
+    section.records.some((r) => r.URL) &&
+    !section.columns.some((c) => c.endsWith(" Fee"));
+  setFetchFeesButtonVisible(canFetchFees);
   renderPreview(section.records, section.columns, section.truncated);
 }
 
@@ -307,6 +356,28 @@ scrapeFullBtn.addEventListener("click", async () => {
     setStatus("Error scraping full section: " + err.message);
   } finally {
     scrapeFullBtn.disabled = false;
+  }
+});
+
+fetchFeesBtn.addEventListener("click", async () => {
+  if (!lastSections || lastTabId == null) return;
+
+  const index = getSelectedSectionIndex();
+  const section = lastSections[index];
+  if (section.isSingleProductDetail) return;
+
+  fetchFeesBtn.disabled = true;
+  try {
+    const records = await fetchDeliveryFeesForSection(lastTabId, section.records);
+    lastSections[index] = { ...section, records, columns: mergeColumns(records) };
+
+    const fetchedCount = Math.min(section.records.length, MAX_FEE_FETCHES);
+    setStatus(`"${section.label}": fetched delivery fees for ${fetchedCount} of ${section.records.length} records.`);
+    showSection(index);
+  } catch (err) {
+    setStatus("Error fetching delivery fees: " + err.message);
+  } finally {
+    fetchFeesBtn.disabled = false;
   }
 });
 
