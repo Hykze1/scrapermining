@@ -52,6 +52,25 @@ const CASES = [
     fixture: "listing_page_negative.html",
     expectNull: true,
   },
+  {
+    // Built from markup the user pasted directly off a live Jumia detail
+    // page — no JSON-LD/microdata at all, so every field here must come
+    // from the DOM heuristics (computed-style old price, DOM new-price
+    // fallback, "X out of 5" + separate count-only rating, and shipping
+    // fee/method label split across sibling elements).
+    fixture: "jumia_real_detail_page.html",
+    expect: {
+      Title: "Syinix 2.2L Electric Kettle - Silver SKE22U1",
+      Brand: "Syinix",
+      "New Price": "₦ 5,999",
+      "Old Price": "₦ 7,229",
+      Discount: "17%",
+      Rating: "3.9",
+      "Review Count": "17123",
+      "Shipping (Pickup Station)": "₦ 1,000",
+      "Shipping (Door Delivery)": "₦ 1,600",
+    },
+  },
 ];
 
 function checkFields(actual, expected) {

@@ -80,6 +80,19 @@ function fieldsFromMicrodata() {
   return fields;
 }
 
+// "Brand: Syinix | Similar products from Syinix" style line — not a
+// structured field on many sites, just a labeled text block.
+function findBrandText() {
+  const el = Array.from(document.querySelectorAll("*")).find((n) => {
+    const text = n.textContent.replace(/\s+/g, " ").trim();
+    return /^brand\s*:/i.test(text) && text.length < 150;
+  });
+  if (!el) return null;
+  const text = el.textContent.replace(/\s+/g, " ").trim();
+  const match = text.match(/^brand\s*:\s*([^|]+)/i);
+  return match ? match[1].trim() : null;
+}
+
 function fieldsFromHeuristics() {
   const { findOldPrice, findDiscount, findStockLeft, findShippingFees } =
     window.ScraperMining.priceHeuristics;
@@ -117,15 +130,40 @@ window.ScraperMining.extractProductDetail = function extractProductDetail() {
     if (h1) fields["Title"] = h1.textContent.trim();
   }
   if (!fields["URL"]) fields["URL"] = location.href;
+  if (!fields["Brand"]) {
+    const brand = findBrandText();
+    if (brand) fields["Brand"] = brand;
+  }
 
-  // Rating fallback — only when structured data (JSON-LD/microdata) didn't
-  // already supply it, since this text-pattern match is less reliable.
+  // DOM fallbacks below only apply when structured data (JSON-LD/microdata)
+  // didn't already supply the field, since these text-pattern matches are
+  // less reliable than schema.org data.
+
+  // This "is it even a detail page" decision is made BEFORE the New Price
+  // DOM fallback runs, using only structured New Price / heuristic Old
+  // Price — both strong signals a real product page already has. The DOM
+  // fallback's mere presence (some price-looking text) is too weak a
+  // signal on its own: a listing/grid page almost always has *some* price
+  // text on it too, so letting it count here would misclassify every
+  // listing page as a single-product detail page.
+  const hasStrongPriceSignal = fields["New Price"] || fields["Old Price"];
+
+  if (hasStrongPriceSignal && !fields["New Price"]) {
+    const newPrice = window.ScraperMining.priceHeuristics.findNewPrice(document);
+    if (newPrice) fields["New Price"] = newPrice;
+  }
+
   if (!fields["Rating"]) {
     const rating = window.ScraperMining.priceHeuristics.findRating(document);
     if (rating) {
-      fields["Rating"] = rating.value;
-      fields["Review Count"] = rating.count;
+      if (rating.value) fields["Rating"] = rating.value;
+      if (rating.count) fields["Review Count"] = rating.count;
     }
+  }
+
+  if (!fields["Stock Left"]) {
+    const stockText = window.ScraperMining.priceHeuristics.findStockText(document);
+    if (stockText) fields["Availability"] = fields["Availability"] || stockText;
   }
 
   const hasPrice = fields["New Price"] || fields["Old Price"];
