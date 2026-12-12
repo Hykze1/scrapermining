@@ -9,9 +9,15 @@
 
 window.ScraperMining = window.ScraperMining || {};
 
-window.ScraperMining.extractListingPage = function extractListingPage() {
+window.ScraperMining.extractListingPage = async function extractListingPage() {
   const { findAllCandidateGroups, scoreGroup, extractFieldsFromRecord, isValidExtraction } =
     window.ScraperMining;
+
+  if (window.ScraperMining.dismissCookieBanner && window.ScraperMining.dismissCookieBanner()) {
+    // Give the banner's close animation/removal a moment to settle before
+    // scanning the DOM, in case it was briefly intercepting layout/clicks.
+    await new Promise((resolve) => setTimeout(resolve, 300));
+  }
 
   const best = findAllCandidateGroups()
     .map((c) => ({ ...c, score: scoreGroup(c) }))

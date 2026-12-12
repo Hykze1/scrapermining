@@ -25,6 +25,11 @@ const scrapeFullBtn = document.getElementById("scrapeFullBtn");
 // so a misdetected/infinite pagination loop can't run forever.
 const MAX_CRAWL_PAGES = 50;
 
+// Free-tier cap: "Scrape Full Section" only follows pagination this many
+// pages deep before stopping and flagging the result as truncated, so the
+// popup can prompt for Pro instead of silently handing over the full crawl.
+const FREE_TIER_PAGE_LIMIT = 10;
+
 let lastSections = null;
 let lastTabId = null;
 
@@ -89,6 +94,7 @@ function mergeColumns(records) {
 // collected so far) on a missing/failing extraction rather than losing all
 // progress.
 const LISTING_EXTRACTOR_FILES = [
+  "src/content/cookie_consent.js",
   "src/content/dom_grouper.js",
   "src/content/price_heuristics.js",
   "src/content/field_extractor.js",
@@ -98,12 +104,20 @@ const LISTING_EXTRACTOR_FILES = [
   "src/content/listing_page_extractor.js",
 ];
 
-async function crawlFullListing(tabId, sourceUrl, label) {
+async function crawlFullListing(tabId, sourceUrl, label, pageLimit = FREE_TIER_PAGE_LIMIT) {
   const allRecords = [];
   let url = sourceUrl;
   let navigate = true;
+  let truncated = false;
 
   for (let page = 1; page <= MAX_CRAWL_PAGES; page++) {
+    if (page > pageLimit) {
+      // Free-tier cap reached while pagination still had more to give —
+      // stop fetching further pages and flag this for the Pro upsell.
+      truncated = true;
+      break;
+    }
+
     setStatus(`Scraping "${label}": page ${page}...`);
     if (navigate) await navigateTabTo(tabId, url);
 
@@ -157,13 +171,13 @@ async function crawlFullListing(tabId, sourceUrl, label) {
     }
   }
 
-  return allRecords;
+  return { records: allRecords, truncated };
 }
 
 function refreshPreview() {
   const section = lastSections[getSelectedSectionIndex()];
   const checked = getCheckedColumns();
-  renderPreview(section.records, checked);
+  renderPreview(section.records, checked, section.truncated);
 }
 
 function showSection(index) {
@@ -171,7 +185,7 @@ function showSection(index) {
   renderColumns(section.columns, refreshPreview);
   setExtractButtonVisible(true);
   setScrapeFullButtonVisible(!section.isSingleProductDetail);
-  renderPreview(section.records, section.columns);
+  renderPreview(section.records, section.columns, section.truncated);
 }
 
 analyzeBtn.addEventListener("click", async () => {
@@ -197,6 +211,7 @@ analyzeBtn.addEventListener("click", async () => {
       target: { tabId },
       files: [
         "src/content/antibot_tier1.js",
+        "src/content/cookie_consent.js",
         "src/content/dom_grouper.js",
         "src/content/price_heuristics.js",
         "src/content/field_extractor.js",
@@ -257,9 +272,12 @@ scrapeFullBtn.addEventListener("click", async () => {
   scrapeFullBtn.disabled = true;
   try {
     let records;
+    let truncated = false;
 
     if (section.sourceUrl) {
-      records = await crawlFullListing(lastTabId, section.sourceUrl, section.label);
+      const crawlResult = await crawlFullListing(lastTabId, section.sourceUrl, section.label);
+      records = crawlResult.records;
+      truncated = crawlResult.truncated;
     } else {
       setStatus(`No "view all" link found for "${section.label}" — trying to expand it in place...`);
       await chrome.scripting.executeScript({
@@ -275,10 +293,13 @@ scrapeFullBtn.addEventListener("click", async () => {
     }
 
     if (records && records.length > 0) {
-      lastSections[index] = { ...section, records, columns: mergeColumns(records) };
+      lastSections[index] = { ...section, records, columns: mergeColumns(records), truncated };
     }
 
-    setStatus(`"${section.label}": ${lastSections[index].records.length} records total.`);
+    const statusSuffix = truncated
+      ? ` Free plan limit reached (first ${FREE_TIER_PAGE_LIMIT} pages) — upgrade to Pro for the complete list.`
+      : "";
+    setStatus(`"${section.label}": ${lastSections[index].records.length} records total.` + statusSuffix);
     renderSections(lastSections);
     sectionSelect.value = String(index);
     showSection(index);

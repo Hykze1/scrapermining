@@ -15,6 +15,10 @@
     extractProductDetail,
   } = window.ScraperMining;
 
+  if (window.ScraperMining.dismissCookieBanner) {
+    window.ScraperMining.dismissCookieBanner();
+  }
+
   const candidates = findAllGoodSections();
   const sections = [];
   // Parallel array of the raw DOM candidate behind each entry in `sections`

@@ -18,7 +18,47 @@ window.ScraperMining.detectPagination = function detectPagination() {
     return { type: "rel_next", target: relNext.href };
   }
 
-  // 2. Numbered pagination: a row of sibling <a>/<button> whose text is mostly digits.
+  // 2a. URL `page` query-param increment — more robust than reading which
+  // numbered DOM link is marked "current" (step 2b below). Right after a
+  // navigation, the "active"/"aria-current" marker on a numbered link can
+  // lag or be briefly wrong, which was observed to cause a multi-page crawl
+  // to skip pages (jumping 1 -> 3 -> 4 -> 6, etc.) rather than stepping
+  // through every page in order. The URL itself is ground truth for "what
+  // page am I on," so increment that directly whenever at least one
+  // numbered link's href encodes a `page` (or trailing digit) greater than
+  // the current page — that tells us pagination continues without having
+  // to trust any DOM "current" indicator at all.
+  const numericLinksWithHref = Array.from(document.querySelectorAll("a[href]")).filter((el) =>
+    /^\d+$/.test((el.textContent || "").trim())
+  );
+  if (numericLinksWithHref.length >= 3) {
+    const pageNumberFromHref = (href) => {
+      try {
+        const url = new URL(href, location.href);
+        const param = url.searchParams.get("page");
+        if (param && /^\d+$/.test(param)) return parseInt(param, 10);
+      } catch {
+        // fall through
+      }
+      return null;
+    };
+    const currentPageParam = new URL(location.href).searchParams.get("page");
+    const currentPage = currentPageParam && /^\d+$/.test(currentPageParam) ? parseInt(currentPageParam, 10) : 1;
+
+    const knownPageNumbers = numericLinksWithHref
+      .map((el) => pageNumberFromHref(el.href))
+      .filter((n) => n !== null);
+
+    if (knownPageNumbers.length > 0 && Math.max(...knownPageNumbers) > currentPage) {
+      const nextUrl = new URL(location.href);
+      nextUrl.searchParams.set("page", String(currentPage + 1));
+      return { type: "query_param", target: nextUrl.href };
+    }
+  }
+
+  // 2b. Fallback: numbered pagination where links don't carry the page
+  // number in their href (e.g. onclick-driven JS pagination) — read which
+  // one is marked current/active in the DOM instead.
   const numericCandidates = Array.from(
     document.querySelectorAll("a, button")
   ).filter((el) => /^\d+$/.test((el.textContent || "").trim()));

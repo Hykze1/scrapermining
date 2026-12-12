@@ -7,7 +7,7 @@ window.ScraperMiningPopup = window.ScraperMiningPopup || {};
 const PREVIEW_ROW_LIMIT = 5;
 const PREVIEW_CELL_MAX_CHARS = 60;
 
-window.ScraperMiningPopup.renderPreview = function renderPreview(records, columns) {
+window.ScraperMiningPopup.renderPreview = function renderPreview(records, columns, truncated) {
   const el = document.getElementById("preview");
   if (!records.length || !columns.length) {
     el.innerHTML = "";
@@ -35,5 +35,20 @@ window.ScraperMiningPopup.renderPreview = function renderPreview(records, column
       ? `<div class="preview-note">Showing ${PREVIEW_ROW_LIMIT} of ${records.length} records.</div>`
       : "";
 
-  el.innerHTML = `<table>${thead}${tbody}</table>${note}`;
+  // Free tier stopped following pagination early — show a blurred stand-in
+  // for the rows that exist beyond the cap instead of silently cutting them,
+  // with an upsell prompting the user toward Pro for the rest.
+  const upsell = truncated
+    ? `<div class="pro-upsell">
+        <div class="pro-upsell-rows">
+          ${Array.from({ length: 3 }).map(() => `<div class="pro-upsell-row"></div>`).join("")}
+        </div>
+        <div class="pro-upsell-message">
+          Free plan shows the first ${FREE_TIER_PAGE_LIMIT} pages only.<br/>
+          Subscribe to <strong>Pro</strong> to unlock the complete results.
+        </div>
+      </div>`
+    : "";
+
+  el.innerHTML = `<table>${thead}${tbody}</table>${note}${upsell}`;
 };
