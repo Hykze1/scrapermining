@@ -101,13 +101,18 @@ const DELIVERY_FEE_EXTRACTOR_FILES = [
   "src/content/delivery_fee_extractor.js",
 ];
 
-// How many product pages to fetch fees from at once. Kept deliberately small
-// (not e.g. 10+) because a prior attempt at rapid-fire concurrent/sequential
-// page loads tripped a CAPTCHA on this site — a handful of background tabs,
-// staggered rather than fired all at once, mimics plausible multi-tab human
-// browsing far better than a tight serial or thundering-herd parallel loop.
-const FEE_FETCH_CONCURRENCY = 3;
-const FEE_FETCH_STAGGER_MS = 350;
+// The HTTP-only path (fetchDeliveryFeesHttp, in delivery_fee_http.js) needs no
+// tab at all — just a plain fetch + DOMParser — so it can run with much
+// higher concurrency than the old tab-based approach, no CAPTCHA risk from
+// tab/rendering churn since nothing is actually rendered.
+const FEE_FETCH_HTTP_CONCURRENCY = 8;
+
+// Fallback for sites where the HTTP-only path finds nothing (e.g. fees
+// rendered client-side rather than baked into the initial HTML) — opens a
+// real background tab instead, so it still works, just slower. Kept small
+// and staggered since this path actually renders the page.
+const FEE_FETCH_TAB_CONCURRENCY = 3;
+const FEE_FETCH_TAB_STAGGER_MS = 350;
 
 function createBackgroundTab(url) {
   return new Promise((resolve) => {
@@ -128,7 +133,8 @@ function createBackgroundTab(url) {
   });
 }
 
-async function fetchFeesForOneRecord(record) {
+async function fetchFeesForOneRecordViaTab(record, tabLaunchDelayMs) {
+  await new Promise((resolve) => setTimeout(resolve, tabLaunchDelayMs));
   const tabId = await createBackgroundTab(record.URL);
   try {
     const [{ result: fees }] = await chrome.scripting.executeScript({
@@ -143,10 +149,10 @@ async function fetchFeesForOneRecord(record) {
 
 // A listing/card section never has fee data on the card itself (Jumia only
 // renders delivery fees on a product's own page), so this visits each
-// record's own URL in a background tab and merges the fees back in. Opt-in
-// and capped, since it costs one extra page load per record. Runs a small,
-// staggered pool of background tabs concurrently rather than one at a time,
-// without the current working tab, so the user's visible tab is untouched.
+// record's own URL and merges the fees back in. Opt-in and capped, since
+// each record costs at least one extra network request. Tries the fast
+// no-tab HTTP path first (high concurrency, nothing rendered); any record it
+// can't get fees for falls back to the slower background-tab path.
 async function fetchDeliveryFeesForSection(_tabId, records) {
   // Only the first MAX_FEE_FETCHES records with a URL are eligible; everything
   // else (missing URL, or beyond the cap) passes through unchanged.
@@ -156,26 +162,53 @@ async function fetchDeliveryFeesForSection(_tabId, records) {
   }
 
   const updated = records.slice();
+  const needsTabFallback = [];
   let nextQueuePos = 0;
   let completed = 0;
 
-  async function worker() {
+  async function httpWorker() {
     while (nextQueuePos < eligibleIndexes.length) {
-      const myPos = nextQueuePos++;
-      // Stagger each tab's launch rather than firing the whole pool at once,
-      // so concurrent fetches still look like spaced-out tab activity.
-      await new Promise((resolve) => setTimeout(resolve, myPos * FEE_FETCH_STAGGER_MS));
+      const recordIndex = eligibleIndexes[nextQueuePos++];
+      const record = records[recordIndex];
+      let fees = null;
+      try {
+        fees = await window.ScraperMiningPopup.fetchDeliveryFeesHttp(record.URL);
+      } catch {
+        fees = null;
+      }
 
-      const recordIndex = eligibleIndexes[myPos];
-      updated[recordIndex] = await fetchFeesForOneRecord(records[recordIndex]);
+      if (fees) {
+        updated[recordIndex] = { ...record, ...fees };
+      } else {
+        needsTabFallback.push(recordIndex);
+      }
 
       completed++;
       setStatus(`Fetching delivery fees: ${completed}/${eligibleIndexes.length}...`);
     }
   }
 
-  const workers = Array.from({ length: FEE_FETCH_CONCURRENCY }, () => worker());
-  await Promise.all(workers);
+  const httpWorkers = Array.from({ length: FEE_FETCH_HTTP_CONCURRENCY }, () => httpWorker());
+  await Promise.all(httpWorkers);
+
+  if (needsTabFallback.length > 0) {
+    setStatus(`Fetching delivery fees: ${needsTabFallback.length} via slower fallback...`);
+    let nextFallbackPos = 0;
+
+    async function tabWorker() {
+      while (nextFallbackPos < needsTabFallback.length) {
+        const myPos = nextFallbackPos++;
+        const recordIndex = needsTabFallback[myPos];
+        updated[recordIndex] = await fetchFeesForOneRecordViaTab(
+          records[recordIndex],
+          myPos * FEE_FETCH_TAB_STAGGER_MS
+        );
+      }
+    }
+
+    const tabWorkers = Array.from({ length: FEE_FETCH_TAB_CONCURRENCY }, () => tabWorker());
+    await Promise.all(tabWorkers);
+  }
 
   return updated;
 }
