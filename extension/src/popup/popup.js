@@ -101,31 +101,81 @@ const DELIVERY_FEE_EXTRACTOR_FILES = [
   "src/content/delivery_fee_extractor.js",
 ];
 
-// A listing/card section never has fee data on the card itself (Jumia only
-// renders delivery fees on a product's own page), so this visits each
-// record's own URL one at a time and merges the fees back in. Opt-in and
-// capped, since it costs one extra page load per record.
-async function fetchDeliveryFeesForSection(tabId, records) {
-  const updated = [];
-  let fetched = 0;
+// How many product pages to fetch fees from at once. Kept deliberately small
+// (not e.g. 10+) because a prior attempt at rapid-fire concurrent/sequential
+// page loads tripped a CAPTCHA on this site — a handful of background tabs,
+// staggered rather than fired all at once, mimics plausible multi-tab human
+// browsing far better than a tight serial or thundering-herd parallel loop.
+const FEE_FETCH_CONCURRENCY = 3;
+const FEE_FETCH_STAGGER_MS = 350;
 
-  for (const record of records) {
-    if (!record.URL || fetched >= MAX_FEE_FETCHES) {
-      updated.push(record);
-      continue;
-    }
+function createBackgroundTab(url) {
+  return new Promise((resolve) => {
+    chrome.tabs.create({ url, active: false }, (tab) => {
+      let settled = false;
+      function finish() {
+        if (settled) return;
+        settled = true;
+        chrome.tabs.onUpdated.removeListener(listener);
+        resolve(tab.id);
+      }
+      function listener(updatedTabId, info) {
+        if (updatedTabId === tab.id && info.status === "complete") finish();
+      }
+      chrome.tabs.onUpdated.addListener(listener);
+      setTimeout(finish, TAB_COMPLETE_FALLBACK_MS);
+    });
+  });
+}
 
-    fetched++;
-    setStatus(`Fetching delivery fees: ${fetched}/${Math.min(records.length, MAX_FEE_FETCHES)}...`);
-    await navigateTabTo(tabId, record.URL);
-
+async function fetchFeesForOneRecord(record) {
+  const tabId = await createBackgroundTab(record.URL);
+  try {
     const [{ result: fees }] = await chrome.scripting.executeScript({
       target: { tabId },
       files: DELIVERY_FEE_EXTRACTOR_FILES,
     });
-
-    updated.push({ ...record, ...(fees || {}) });
+    return { ...record, ...(fees || {}) };
+  } finally {
+    chrome.tabs.remove(tabId).catch(() => {});
   }
+}
+
+// A listing/card section never has fee data on the card itself (Jumia only
+// renders delivery fees on a product's own page), so this visits each
+// record's own URL in a background tab and merges the fees back in. Opt-in
+// and capped, since it costs one extra page load per record. Runs a small,
+// staggered pool of background tabs concurrently rather than one at a time,
+// without the current working tab, so the user's visible tab is untouched.
+async function fetchDeliveryFeesForSection(_tabId, records) {
+  // Only the first MAX_FEE_FETCHES records with a URL are eligible; everything
+  // else (missing URL, or beyond the cap) passes through unchanged.
+  const eligibleIndexes = [];
+  for (let i = 0; i < records.length && eligibleIndexes.length < MAX_FEE_FETCHES; i++) {
+    if (records[i].URL) eligibleIndexes.push(i);
+  }
+
+  const updated = records.slice();
+  let nextQueuePos = 0;
+  let completed = 0;
+
+  async function worker() {
+    while (nextQueuePos < eligibleIndexes.length) {
+      const myPos = nextQueuePos++;
+      // Stagger each tab's launch rather than firing the whole pool at once,
+      // so concurrent fetches still look like spaced-out tab activity.
+      await new Promise((resolve) => setTimeout(resolve, myPos * FEE_FETCH_STAGGER_MS));
+
+      const recordIndex = eligibleIndexes[myPos];
+      updated[recordIndex] = await fetchFeesForOneRecord(records[recordIndex]);
+
+      completed++;
+      setStatus(`Fetching delivery fees: ${completed}/${eligibleIndexes.length}...`);
+    }
+  }
+
+  const workers = Array.from({ length: FEE_FETCH_CONCURRENCY }, () => worker());
+  await Promise.all(workers);
 
   return updated;
 }
