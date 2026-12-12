@@ -13,8 +13,12 @@ window.ScraperMining.extractListingPage = async function extractListingPage() {
   const { findAllCandidateGroups, scoreGroup, extractFieldsFromRecord, isValidExtraction } =
     window.ScraperMining;
 
-  if (window.ScraperMining.dismissCookieBanner && window.ScraperMining.dismissCookieBanner()) {
-    // Give the banner's close animation/removal a moment to settle before
+  const dismissedCookieBanner =
+    window.ScraperMining.dismissCookieBanner && window.ScraperMining.dismissCookieBanner();
+  const dismissedPromoModal =
+    window.ScraperMining.dismissPromoModal && window.ScraperMining.dismissPromoModal();
+  if (dismissedCookieBanner || dismissedPromoModal) {
+    // Give the overlay's close animation/removal a moment to settle before
     // scanning the DOM, in case it was briefly intercepting layout/clicks.
     await new Promise((resolve) => setTimeout(resolve, 300));
   }

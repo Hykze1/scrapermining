@@ -48,7 +48,10 @@ window.ScraperMining.extractFieldsFromRecord = function extractFieldsFromRecord(
     if (!fields["Image"]) delete fields["Image"];
   }
 
-  const link = el.querySelector("a[href]");
+  // Some storefronts (e.g. Konga) wrap the entire card in a single <a>,
+  // making the record element itself the link rather than a descendant of
+  // it — querySelector only searches descendants, so check el itself first.
+  const link = el.matches("a[href]") ? el : el.querySelector("a[href]");
   if (link) fields["URL"] = link.href;
 
   // Many storefront cards wrap the whole card (name + rating + price +

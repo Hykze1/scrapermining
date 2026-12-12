@@ -202,6 +202,17 @@ window.ScraperMining.priceHeuristics = (function () {
         container && hops < SHIPPING_CLIMB_MAX_HOPS && !priceEl;
         hops++, container = container.parentElement
       ) {
+        const containerText = container.textContent;
+        // Bare proximity to the method keyword isn't enough — a short
+        // feature blurb like "Pickup & Pay on Collection Available" can sit
+        // right next to the product's own price with no real fee breakdown
+        // at all, and climbing ancestors would otherwise misattribute that
+        // price as the shipping fee. Require the climbed container to
+        // actually say "delivery fee"/"shipping fee" somewhere, confirming
+        // this is a real cost breakdown, not just incidental nearby text.
+        if (containerText.length > 500) break; // left local context entirely
+        if (!SHIPPING_CONTEXT_PATTERN.test(containerText)) continue;
+
         priceEl = leafTextElements(container).find((n) => {
           if (n === labelEl) return false;
           const text = n.textContent.trim();

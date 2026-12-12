@@ -18,6 +18,9 @@
   if (window.ScraperMining.dismissCookieBanner) {
     window.ScraperMining.dismissCookieBanner();
   }
+  if (window.ScraperMining.dismissPromoModal) {
+    window.ScraperMining.dismissPromoModal();
+  }
 
   const candidates = findAllGoodSections();
   const sections = [];

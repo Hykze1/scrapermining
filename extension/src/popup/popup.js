@@ -24,8 +24,10 @@ const scrapeFullBtn = document.getElementById("scrapeFullBtn");
 const fetchFeesBtn = document.getElementById("fetchFeesBtn");
 
 // Safety cap on how many individual product pages "Fetch Delivery Fees"
-// will visit per section, since each fetched fee means one extra page load.
-const MAX_FEE_FETCHES = 60;
+// will visit per section, since each fetched fee means one extra request.
+// Free-tier cap — acceptable risk of hitting a CAPTCHA on a large section;
+// paid/Pro tier is expected to have CAPTCHA-bypass handling to go beyond it.
+const MAX_FEE_FETCHES = 70;
 
 // Safety cap on how many listing pages "Scrape Full Section" will follow,
 // so a misdetected/infinite pagination loop can't run forever.
