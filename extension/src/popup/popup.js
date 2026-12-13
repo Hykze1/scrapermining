@@ -38,6 +38,17 @@ const MAX_CRAWL_PAGES = 50;
 // popup can prompt for Pro instead of silently handing over the full crawl.
 const FREE_TIER_PAGE_LIMIT = 10;
 
+// Free-tier cap: a page can have many more than 10 real sections (e.g.
+// Konga found 35 after the detection cap fix) — deep per-section actions
+// ("Scrape Full Section", "Fetch Delivery Fees") beyond the first 10 are a
+// Pro feature; the first 10 are still fully usable on the free plan, and
+// Analyze itself keeps finding/previewing every section it detects.
+const FREE_TIER_SECTION_LIMIT = 10;
+
+function isSectionWithinFreeTier(index) {
+  return index < FREE_TIER_SECTION_LIMIT;
+}
+
 let lastSections = null;
 let lastTabId = null;
 
@@ -404,6 +415,13 @@ scrapeFullBtn.addEventListener("click", async () => {
   const section = lastSections[index];
   if (section.isSingleProductDetail) return;
 
+  if (!isSectionWithinFreeTier(index)) {
+    setStatus(
+      `"${section.label}" is section ${index + 1} — deep-scraping beyond the first ${FREE_TIER_SECTION_LIMIT} sections requires Pro. Upgrade to Pro to unlock it.`
+    );
+    return;
+  }
+
   scrapeFullBtn.disabled = true;
   try {
     let records;
@@ -451,6 +469,13 @@ fetchFeesBtn.addEventListener("click", async () => {
   const index = getSelectedSectionIndex();
   const section = lastSections[index];
   if (section.isSingleProductDetail) return;
+
+  if (!isSectionWithinFreeTier(index)) {
+    setStatus(
+      `"${section.label}" is section ${index + 1} — fetching delivery fees beyond the first ${FREE_TIER_SECTION_LIMIT} sections requires Pro. Upgrade to Pro to unlock it.`
+    );
+    return;
+  }
 
   fetchFeesBtn.disabled = true;
   try {
