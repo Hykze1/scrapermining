@@ -6,10 +6,24 @@ window.ScraperMining = window.ScraperMining || {};
 
 window.ScraperMining.detectPagination = function detectPagination() {
   const NEXT_TEXT_MARKERS = ["next", "load more", "show more", "»", "›"];
+  const MARKER_ATTR = "data-sm-pagination-next";
 
   function textMatchesNext(el) {
     const t = (el.textContent || "").trim().toLowerCase();
     return NEXT_TEXT_MARKERS.some((m) => t === m || t.includes(m));
+  }
+
+  // A clickable "next" control with no href and no id has nothing stable to
+  // build a CSS selector from (e.g. Konga's search-results pagination, whose
+  // page links are plain buttons/spans with only generated class names) —
+  // without this, crawlFullListing got back a usable `type` but a null
+  // `clickSelector`, silently stopping the crawl after page 1. Stamp a
+  // one-off marker attribute on the element itself so it's always
+  // addressable, regardless of what (if any) stable attributes it has.
+  function clickSelectorFor(el) {
+    if (el.id) return `#${el.id}`;
+    el.setAttribute(MARKER_ATTR, "true");
+    return `[${MARKER_ATTR}]`;
   }
 
   // 1. Rel="next" link (most reliable signal when present).
@@ -77,7 +91,7 @@ window.ScraperMining.detectPagination = function detectPagination() {
       return {
         type: "numbered",
         target: next.href || null,
-        clickSelector: next.id ? `#${next.id}` : null,
+        clickSelector: next.href ? null : clickSelectorFor(next),
       };
     }
   }
@@ -91,7 +105,7 @@ window.ScraperMining.detectPagination = function detectPagination() {
     return {
       type: el.tagName === "A" ? "next_link" : "load_more_button",
       target: el.href || null,
-      clickSelector: el.id ? `#${el.id}` : null,
+      clickSelector: el.href ? null : clickSelectorFor(el),
     };
   }
 

@@ -241,11 +241,21 @@ const LISTING_EXTRACTOR_FILES = [
   "src/content/listing_page_extractor.js",
 ];
 
+const PAGE_SETTLE_WAIT_MS = 2000;
+
 async function crawlFullListing(tabId, sourceUrl, label, pageLimit = FREE_TIER_PAGE_LIMIT) {
   const allRecords = [];
   let url = sourceUrl;
   let navigate = true;
   let truncated = false;
+  // Only a true "load more"/infinite-scroll control appends to the same
+  // page's DOM, making its extraction result cumulative (replace, don't
+  // append). A clicked "next page" control — numbered pagination or a
+  // "Next" link with no href, both common in SPA listing grids (e.g.
+  // Konga's search results) — swaps in a brand-new page of distinct
+  // records just like a real navigation would, so it must append like any
+  // other page, not replace what's already been collected.
+  let isCumulativeClick = false;
 
   for (let page = 1; page <= MAX_CRAWL_PAGES; page++) {
     if (page > pageLimit) {
@@ -256,18 +266,39 @@ async function crawlFullListing(tabId, sourceUrl, label, pageLimit = FREE_TIER_P
     }
 
     setStatus(`Scraping "${label}": page ${page}...`);
-    if (navigate) await navigateTabTo(tabId, url);
+    if (navigate) {
+      await navigateTabTo(tabId, url);
+      // navigateTabTo only waits for the tab's "complete" status (initial
+      // HTML/network load) — on an SPA/React listing page (e.g. Konga
+      // search results) the product grid itself hydrates and renders
+      // slightly after that, so extracting immediately found 0 records on
+      // every page here even though the exact same page had the full grid
+      // a couple seconds later. A short settle wait avoids racing that
+      // client-side render.
+      await new Promise((resolve) => setTimeout(resolve, PAGE_SETTLE_WAIT_MS));
+    }
 
-    const [{ result }] = await chrome.scripting.executeScript({
+    let [{ result }] = await chrome.scripting.executeScript({
       target: { tabId },
       files: LISTING_EXTRACTOR_FILES,
     });
 
+    // Belt-and-suspenders: if this was a fresh navigation and still came up
+    // empty, the settle wait above wasn't long enough for this particular
+    // page — give it one more, longer wait and retry once rather than
+    // treating a slow render as "no more pages" and cutting the crawl short.
+    if (navigate && (!result || !result.records || result.records.length === 0)) {
+      await new Promise((resolve) => setTimeout(resolve, PAGE_SETTLE_WAIT_MS * 2));
+      [{ result }] = await chrome.scripting.executeScript({
+        target: { tabId },
+        files: LISTING_EXTRACTOR_FILES,
+      });
+    }
+
     const pagination = result?.pagination;
-    const isInPlaceClick = navigate === false;
 
     if (result && result.records && result.records.length > 0) {
-      if (isInPlaceClick) {
+      if (isCumulativeClick) {
         // A "load more" click appends to the SAME page rather than
         // navigating, so this extraction's full result already includes
         // everything accumulated so far — replace, don't append, or every
@@ -284,10 +315,13 @@ async function crawlFullListing(tabId, sourceUrl, label, pageLimit = FREE_TIER_P
     if (pagination.target) {
       url = pagination.target;
       navigate = true;
+      isCumulativeClick = false;
     } else if (pagination.clickSelector) {
-      // A "load more"-style control that appends content in place rather
-      // than navigating (common for SPA grids) — click it and re-extract
-      // without navigating away.
+      // Decide append-vs-replace for the NEXT iteration's extraction based
+      // on what kind of control this is, not on the mere fact that it's a
+      // click rather than a navigation (see isCumulativeClick comment
+      // above for why that distinction matters).
+      isCumulativeClick = pagination.type === "load_more_button";
       const [{ result: clicked }] = await chrome.scripting.executeScript({
         target: { tabId },
         func: (selector) => {
