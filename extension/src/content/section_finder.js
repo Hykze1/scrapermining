@@ -79,7 +79,12 @@ window.ScraperMining.findLabelForGroup = function findLabelForGroup(candidate) {
   return null;
 };
 
-window.ScraperMining.findAllGoodSections = function findAllGoodSections(maxSections = 8) {
+// Some homepages (e.g. Konga) genuinely have 20+ distinct real carousels —
+// an arbitrary low cap here would silently drop real sections rather than
+// let the user choose among all of them, so this is generous rather than
+// tight; de-duplication above is what keeps the list free of noise, not
+// this limit.
+window.ScraperMining.findAllGoodSections = function findAllGoodSections(maxSections = 40) {
   const { findAllCandidateGroups, scoreGroup, findLabelForGroup } = window.ScraperMining;
 
   const scored = findAllCandidateGroups()
