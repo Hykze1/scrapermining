@@ -127,6 +127,14 @@ const FEE_FETCH_HTTP_CONCURRENCY = 8;
 const FEE_FETCH_TAB_CONCURRENCY = 3;
 const FEE_FETCH_TAB_STAGGER_MS = 350;
 
+// Konga never publishes a fixed delivery fee anywhere pre-checkout (see
+// konga_checkout_fee.js) — only reaching actual checkout reveals a real
+// number, via a shared dummy account. This is a much heavier operation per
+// record (multiple real page navigations + cart mutations, strictly
+// sequential since it's one shared account/session) than the HTTP or
+// tab-render tiers above, so it gets its own, lower cap.
+const MAX_KONGA_CHECKOUT_FEE_FETCHES = 30;
+
 function createBackgroundTab(url) {
   return new Promise((resolve) => {
     chrome.tabs.create({ url, active: false }, (tab) => {
@@ -221,6 +229,35 @@ async function fetchDeliveryFeesForSection(_tabId, records) {
 
     const tabWorkers = Array.from({ length: FEE_FETCH_TAB_CONCURRENCY }, () => tabWorker());
     await Promise.all(tabWorkers);
+  }
+
+  // Last resort, Konga only: any record that still has no fee column after
+  // both faster tiers is a site where the fee simply isn't published
+  // anywhere pre-checkout — try the login+checkout flow instead. Strictly
+  // sequential (one shared account/cart, not parallel tabs) and capped
+  // lower than the other tiers since each one is a real multi-page
+  // navigation, not just a render.
+  const needsCheckoutFlow = eligibleIndexes.filter((i) => {
+    const hasFeeColumn = Object.keys(updated[i]).some((k) => k.endsWith(" Fee"));
+    return !hasFeeColumn && /konga\.com/i.test(updated[i].URL || "");
+  });
+
+  if (needsCheckoutFlow.length > 0 && window.ScraperMiningPopup.fetchKongaFeeViaCheckout) {
+    const capped = needsCheckoutFlow.slice(0, MAX_KONGA_CHECKOUT_FEE_FETCHES);
+    const checkoutTabId = await createBackgroundTab("about:blank");
+    try {
+      for (let i = 0; i < capped.length; i++) {
+        setStatus(`Fetching Konga delivery fees via checkout: ${i + 1}/${capped.length}...`);
+        const recordIndex = capped[i];
+        const fee = await window.ScraperMiningPopup.fetchKongaFeeViaCheckout(
+          checkoutTabId,
+          updated[recordIndex]
+        );
+        if (fee) updated[recordIndex] = { ...updated[recordIndex], ...fee };
+      }
+    } finally {
+      chrome.tabs.remove(checkoutTabId).catch(() => {});
+    }
   }
 
   return updated;
