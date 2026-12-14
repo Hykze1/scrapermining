@@ -282,7 +282,13 @@ const LISTING_EXTRACTOR_FILES = [
 
 const PAGE_SETTLE_WAIT_MS = 2000;
 
-async function crawlFullListing(tabId, sourceUrl, label, pageLimit = FREE_TIER_PAGE_LIMIT) {
+async function crawlFullListing(
+  tabId,
+  sourceUrl,
+  label,
+  pageLimit = FREE_TIER_PAGE_LIMIT,
+  expectedRecordCount = null
+) {
   const allRecords = [];
   let url = sourceUrl;
   let navigate = true;
@@ -315,6 +321,16 @@ async function crawlFullListing(tabId, sourceUrl, label, pageLimit = FREE_TIER_P
       // a couple seconds later. A short settle wait avoids racing that
       // client-side render.
       await new Promise((resolve) => setTimeout(resolve, PAGE_SETTLE_WAIT_MS));
+    }
+
+    if (expectedRecordCount) {
+      await chrome.scripting.executeScript({
+        target: { tabId },
+        func: (count) => {
+          window.__smExpectedRecordCount = count;
+        },
+        args: [expectedRecordCount],
+      });
     }
 
     let [{ result }] = await chrome.scripting.executeScript({
@@ -513,11 +529,23 @@ scrapeFullBtn.addEventListener("click", async () => {
     const canCrawlCurrentPage = lastPagination && lastPagination.type !== "none" && lastAnalyzedUrl;
 
     if (section.sourceUrl) {
-      const crawlResult = await crawlFullListing(lastTabId, section.sourceUrl, section.label);
+      const crawlResult = await crawlFullListing(
+        lastTabId,
+        section.sourceUrl,
+        section.label,
+        FREE_TIER_PAGE_LIMIT,
+        section.records.length
+      );
       records = crawlResult.records;
       truncated = crawlResult.truncated;
     } else if (canCrawlCurrentPage) {
-      const crawlResult = await crawlFullListing(lastTabId, lastAnalyzedUrl, section.label);
+      const crawlResult = await crawlFullListing(
+        lastTabId,
+        lastAnalyzedUrl,
+        section.label,
+        FREE_TIER_PAGE_LIMIT,
+        section.records.length
+      );
       records = crawlResult.records;
       truncated = crawlResult.truncated;
     } else {

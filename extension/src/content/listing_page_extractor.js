@@ -23,10 +23,39 @@ window.ScraperMining.extractListingPage = async function extractListingPage() {
     await new Promise((resolve) => setTimeout(resolve, 300));
   }
 
-  const best = findAllCandidateGroups()
+  const scored = findAllCandidateGroups()
     .map((c) => ({ ...c, score: scoreGroup(c) }))
     .filter((c) => c.score > 0)
-    .sort((a, b) => b.score - a.score)[0];
+    .sort((a, b) => b.score - a.score);
+
+  // A page can legitimately have more than one good-scoring listing grid
+  // (e.g. jiji.ng/services has both a vendor grid and separate ad listings) —
+  // picking the single highest-scoring one can grab the wrong grid for the
+  // section the user actually asked to crawl. When the caller told us roughly
+  // how many records that section had (via window.__smExpectedRecordCount,
+  // set just before this script runs), prefer whichever candidate's size is
+  // closest to that instead of blindly taking the top score. No hint set
+  // (e.g. the original single-listing-page "view all" crawl path) falls back
+  // to the exact original behavior.
+  const expectedCount = window.__smExpectedRecordCount;
+  let best;
+  if (typeof expectedCount === "number" && expectedCount > 0 && scored.length > 1) {
+    // Only let count-proximity disambiguate among candidates that are
+    // already near the top score (e.g. two equally plausible "Sort"-labeled
+    // grids) — never let it override a clearly best-scoring, much larger
+    // grid just because a small noise candidate happens to match the
+    // original (often small, carousel-preview) count more closely.
+    const topScore = scored[0].score;
+    const contenders = scored.filter((c) => c.score >= topScore * 0.7);
+    best = contenders.slice().sort((a, b) => {
+      const diffA = Math.abs(a.children.length - expectedCount);
+      const diffB = Math.abs(b.children.length - expectedCount);
+      if (diffA !== diffB) return diffA - diffB;
+      return b.score - a.score;
+    })[0];
+  } else {
+    best = scored[0];
+  }
 
   if (!best) {
     return { records: [], pagination: { type: "none" } };
