@@ -51,6 +51,8 @@ function isSectionWithinFreeTier(index) {
 
 let lastSections = null;
 let lastTabId = null;
+let lastPagination = null;
+let lastAnalyzedUrl = null;
 
 // Some SPA-heavy pages (e.g. Yahoo Finance, with persistent background
 // XHR/websocket activity for live-updating data) never fire a "complete"
@@ -455,6 +457,8 @@ analyzeBtn.addEventListener("click", async () => {
       target: { tabId },
       files: ["src/content/pagination.js"],
     });
+    lastPagination = pagination;
+    lastAnalyzedUrl = url;
 
     const pagMsg =
       pagination && pagination.type !== "none"
@@ -499,8 +503,21 @@ scrapeFullBtn.addEventListener("click", async () => {
     let records;
     let truncated = false;
 
+    // A homepage carousel section has its own "view all" sourceUrl to crawl
+    // from page 1. A section with no sourceUrl can still be a full listing
+    // page in its own right (e.g. jiji.ng's /vehicles, which has no "view
+    // all" link because it already IS the complete listing) — if real
+    // pagination was detected on the currently-open page, crawl from here
+    // rather than assuming there's nothing more to fetch and falling back to
+    // in-place expansion (which only works for same-page lazy-load/carousels).
+    const canCrawlCurrentPage = lastPagination && lastPagination.type !== "none" && lastAnalyzedUrl;
+
     if (section.sourceUrl) {
       const crawlResult = await crawlFullListing(lastTabId, section.sourceUrl, section.label);
+      records = crawlResult.records;
+      truncated = crawlResult.truncated;
+    } else if (canCrawlCurrentPage) {
+      const crawlResult = await crawlFullListing(lastTabId, lastAnalyzedUrl, section.label);
       records = crawlResult.records;
       truncated = crawlResult.truncated;
     } else {
