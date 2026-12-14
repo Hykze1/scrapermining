@@ -109,6 +109,34 @@ window.ScraperMining.detectPagination = function detectPagination() {
     };
   }
 
+  // 4. Fallback: no visible pager/next control at all (e.g. jiji.ng's
+  // classifieds listings), but each card's own detail-page link encodes
+  // page/ads_per_page/ads_count query params — not a pagination control,
+  // just metadata every link happens to carry — enough to compute whether
+  // more pages exist and build the next page's URL directly, without
+  // relying on any numbered link or "Next" text being present at all.
+  const sampleLinkWithPageParams = document.querySelector(
+    "a[href*='page='][href*='ads_per_page='][href*='ads_count=']"
+  );
+  if (sampleLinkWithPageParams) {
+    try {
+      const sampleUrl = new URL(sampleLinkWithPageParams.href);
+      const currentPage = parseInt(sampleUrl.searchParams.get("page"), 10) || 1;
+      const perPage = parseInt(sampleUrl.searchParams.get("ads_per_page"), 10);
+      const totalCount = parseInt(sampleUrl.searchParams.get("ads_count"), 10);
+      if (perPage > 0 && totalCount > 0) {
+        const totalPages = Math.ceil(totalCount / perPage);
+        if (currentPage < totalPages) {
+          const nextUrl = new URL(location.href);
+          nextUrl.searchParams.set("page", String(currentPage + 1));
+          return { type: "query_param", target: nextUrl.href };
+        }
+      }
+    } catch {
+      // malformed URL — fall through to "none"
+    }
+  }
+
   return { type: "none" };
 };
 
