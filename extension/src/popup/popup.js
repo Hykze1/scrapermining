@@ -486,12 +486,13 @@ scrapeFullBtn.addEventListener("click", async () => {
   const section = lastSections[index];
   if (section.isSingleProductDetail) return;
 
-  if (!isSectionWithinFreeTier(index)) {
-    setStatus(
-      `"${section.label}" is section ${index + 1} — deep-scraping beyond the first ${FREE_TIER_SECTION_LIMIT} sections requires Pro. Upgrade to Pro to unlock it.`
-    );
-    return;
-  }
+  // Pro gate temporarily disabled for testing; isSectionWithinFreeTier/FREE_TIER_SECTION_LIMIT kept for re-enabling later.
+  // if (!isSectionWithinFreeTier(index)) {
+  //   setStatus(
+  //     `"${section.label}" is section ${index + 1} — deep-scraping beyond the first ${FREE_TIER_SECTION_LIMIT} sections requires Pro. Upgrade to Pro to unlock it.`
+  //   );
+  //   return;
+  // }
 
   scrapeFullBtn.disabled = true;
   try {
@@ -541,17 +542,33 @@ fetchFeesBtn.addEventListener("click", async () => {
   const section = lastSections[index];
   if (section.isSingleProductDetail) return;
 
-  if (!isSectionWithinFreeTier(index)) {
-    setStatus(
-      `"${section.label}" is section ${index + 1} — fetching delivery fees beyond the first ${FREE_TIER_SECTION_LIMIT} sections requires Pro. Upgrade to Pro to unlock it.`
-    );
-    return;
-  }
+  // Pro gate temporarily disabled for testing; isSectionWithinFreeTier/FREE_TIER_SECTION_LIMIT kept for re-enabling later.
+  // if (!isSectionWithinFreeTier(index)) {
+  //   setStatus(
+  //     `"${section.label}" is section ${index + 1} — fetching delivery fees beyond the first ${FREE_TIER_SECTION_LIMIT} sections requires Pro. Upgrade to Pro to unlock it.`
+  //   );
+  //   return;
+  // }
 
   fetchFeesBtn.disabled = true;
   try {
     const records = await fetchDeliveryFeesForSection(lastTabId, section.records);
-    lastSections[index] = { ...section, records, columns: mergeColumns(records) };
+
+    // The fee column's presence shouldn't depend on at least one record
+    // actually getting a value — if every record came back with no fee
+    // (e.g. the checkout tier failed for all of them), there'd be no " Fee"
+    // key anywhere and the column would silently vanish instead of showing
+    // as empty/"None" like a normal missing field.
+    const feeColumns = new Set();
+    records.forEach((r) => Object.keys(r).forEach((k) => { if (k.endsWith(" Fee")) feeColumns.add(k); }));
+    if (feeColumns.size === 0) feeColumns.add("Delivery Fee");
+    const normalized = records.map((r) => {
+      const withFees = { ...r };
+      feeColumns.forEach((c) => { if (!(c in withFees)) withFees[c] = "None"; });
+      return withFees;
+    });
+
+    lastSections[index] = { ...section, records: normalized, columns: mergeColumns(normalized) };
 
     const fetchedCount = Math.min(section.records.length, MAX_FEE_FETCHES);
     setStatus(`"${section.label}": fetched delivery fees for ${fetchedCount} of ${section.records.length} records.`);

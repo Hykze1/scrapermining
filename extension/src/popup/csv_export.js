@@ -9,7 +9,7 @@ window.ScraperMiningPopup.csvEscape = function csvEscape(value) {
 
 window.ScraperMiningPopup.exportToCsv = function exportToCsv(records, columns) {
   const { csvEscape } = window.ScraperMiningPopup;
-  const rows = records.map((r) => columns.map((c) => csvEscape(r[c] ?? "")));
+  const rows = records.map((r) => columns.map((c) => csvEscape(r[c] ?? "None")));
   const csv = [columns.join(","), ...rows.map((r) => r.join(","))].join("\n");
 
   const blob = new Blob([csv], { type: "text/csv" });
