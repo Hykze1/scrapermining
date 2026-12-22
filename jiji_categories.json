@@ -1,0 +1,718 @@
+[
+  {
+    "slug": "vehicles",
+    "label": "Vehicles",
+    "subcategories": [
+      {
+        "slug": "car-parts-and-accessories",
+        "label": "Vehicle Parts & Accessories"
+      },
+      {
+        "slug": "cars",
+        "label": "Cars"
+      },
+      {
+        "slug": "motorcycles-and-scooters",
+        "label": "Motorcycles & Scooters"
+      },
+      {
+        "slug": "buses",
+        "label": "Buses & Microbuses"
+      },
+      {
+        "slug": "trucks-commercial-agricultiral",
+        "label": "Trucks & Trailers"
+      },
+      {
+        "slug": "heavy-equipments-machinery",
+        "label": "Construction & Heavy Machinery"
+      },
+      {
+        "slug": "watercrafts-vehicle",
+        "label": "Watercraft & Boats"
+      }
+    ]
+  },
+  {
+    "slug": "real-estate",
+    "label": "Property",
+    "subcategories": [
+      {
+        "slug": "new-builds",
+        "label": "New Builds"
+      },
+      {
+        "slug": "houses-apartments-for-rent",
+        "label": "Houses & Apartments For Rent"
+      },
+      {
+        "slug": "houses-apartments-for-sale",
+        "label": "Houses & Apartments For Sale"
+      },
+      {
+        "slug": "temporary-and-vacation-rentals",
+        "label": "Short Let"
+      },
+      {
+        "slug": "land-and-plots-for-rent",
+        "label": "Land & Plots for Rent"
+      },
+      {
+        "slug": "land-and-plots-for-sale",
+        "label": "Land & Plots For Sale"
+      },
+      {
+        "slug": "event-centers-and-venues",
+        "label": "Event Centres, Venues & Workstations for rent"
+      },
+      {
+        "slug": "commercial-property-for-rent",
+        "label": "Commercial Property For Rent"
+      },
+      {
+        "slug": "commercial-properties",
+        "label": "Commercial Property For Sale"
+      }
+    ]
+  },
+  {
+    "slug": "mobile-phones-tablets",
+    "label": "Phones & Tablets",
+    "subcategories": [
+      {
+        "slug": "mobile-phones",
+        "label": "Mobile Phones"
+      },
+      {
+        "slug": "cell-phones-tablets-accessories",
+        "label": "Accessories for Phones & Tablets"
+      },
+      {
+        "slug": "smart-watches",
+        "label": "Smart Watches"
+      },
+      {
+        "slug": "tablets",
+        "label": "Tablets"
+      }
+    ]
+  },
+  {
+    "slug": "electronics",
+    "label": "Electronics",
+    "subcategories": [
+      {
+        "slug": "computers-and-laptops",
+        "label": "Laptops & Computers"
+      },
+      {
+        "slug": "tv-dvd-equipment",
+        "label": "TV & Video Equipment"
+      },
+      {
+        "slug": "video-games-and-consoles",
+        "label": "Video Game Consoles"
+      },
+      {
+        "slug": "audio-and-music-equipment",
+        "label": "Audio & Music Equipment"
+      },
+      {
+        "slug": "headphones",
+        "label": "Headphones"
+      },
+      {
+        "slug": "cameras-video-cameras-and-accessories",
+        "label": "Photo & Video Cameras"
+      },
+      {
+        "slug": "security-and-surveillance",
+        "label": "Security & Surveillance"
+      },
+      {
+        "slug": "networking-products",
+        "label": "Networking Products"
+      },
+      {
+        "slug": "printers-and-scanners",
+        "label": "Printers & Scanners"
+      },
+      {
+        "slug": "computer-monitors",
+        "label": "Computer Monitors"
+      },
+      {
+        "slug": "computer-hardware",
+        "label": "Computer Hardware"
+      },
+      {
+        "slug": "computer-accessories",
+        "label": "Computer Accessories"
+      },
+      {
+        "slug": "accessories-and-supplies-for-electronics",
+        "label": "Accessories & Supplies for Electronics"
+      },
+      {
+        "slug": "videogames",
+        "label": "Video Games"
+      },
+      {
+        "slug": "computer-software",
+        "label": "Software"
+      }
+    ]
+  },
+  {
+    "slug": "home-garden",
+    "label": "Home, Furniture & Appliances",
+    "subcategories": [
+      {
+        "slug": "furniture",
+        "label": "Furniture"
+      },
+      {
+        "slug": "lighting",
+        "label": "Lighting"
+      },
+      {
+        "slug": "storage-organization",
+        "label": "Storage & Organization"
+      },
+      {
+        "slug": "decor-accessories",
+        "label": "Home Accessories"
+      },
+      {
+        "slug": "home-appliances",
+        "label": "Home Appliances"
+      },
+      {
+        "slug": "kitchen-appliances",
+        "label": "Kitchen Appliances"
+      },
+      {
+        "slug": "kitchen-and-dining",
+        "label": "Kitchenware & Cookware"
+      },
+      {
+        "slug": "household-chemicals",
+        "label": "Household Chemicals"
+      },
+      {
+        "slug": "garden",
+        "label": "Garden Supplies"
+      }
+    ]
+  },
+  {
+    "slug": "fashion-and-beauty",
+    "label": "Fashion",
+    "subcategories": [
+      {
+        "slug": "womens-fashion",
+        "label": "Women's Fashion"
+      },
+      {
+        "slug": "clothing",
+        "label": "Women's Clothing"
+      },
+      {
+        "slug": "bags",
+        "label": "Women's Bags"
+      },
+      {
+        "slug": "shoes",
+        "label": "Women's Shoes"
+      },
+      {
+        "slug": "accessories",
+        "label": "Women's Clothing Accessories"
+      },
+      {
+        "slug": "watches",
+        "label": "Women's Watches"
+      },
+      {
+        "slug": "jewellery-and-watches",
+        "label": "Women's Jewelry"
+      },
+      {
+        "slug": "mens-fashion",
+        "label": "Men's Fashion"
+      },
+      {
+        "slug": "mens-shoes",
+        "label": "Men's Shoes"
+      },
+      {
+        "slug": "mens-clothing",
+        "label": "Men's Clothing"
+      },
+      {
+        "slug": "mens-watches",
+        "label": "Men's Watches"
+      },
+      {
+        "slug": "mens-bags",
+        "label": "Men's Bags"
+      },
+      {
+        "slug": "mens-clothing-accessories",
+        "label": "Men's Clothing Accessories"
+      },
+      {
+        "slug": "mens-jewelry",
+        "label": "Men's Jewelry"
+      },
+      {
+        "slug": "baby-kids-fashion",
+        "label": "Baby&Kids’ Fashion"
+      }
+    ]
+  },
+  {
+    "slug": "health-and-beauty",
+    "label": "Beauty & Personal Care",
+    "subcategories": [
+      {
+        "slug": "hair-beauty",
+        "label": "Hair Beauty"
+      },
+      {
+        "slug": "skin-care",
+        "label": "Face Care"
+      },
+      {
+        "slug": "oral-care",
+        "label": "Oral Care"
+      },
+      {
+        "slug": "bath-body",
+        "label": "Body Care"
+      },
+      {
+        "slug": "fragrance",
+        "label": "Fragrance"
+      },
+      {
+        "slug": "makeup",
+        "label": "Makeup"
+      },
+      {
+        "slug": "sexual-wellness",
+        "label": "Sexual Wellness"
+      },
+      {
+        "slug": "tools-accessories",
+        "label": "Tools & Accessories"
+      },
+      {
+        "slug": "supplements",
+        "label": "Vitamins & Supplements"
+      }
+    ]
+  },
+  {
+    "slug": "services",
+    "label": "Services",
+    "subcategories": [
+      {
+        "slug": "design-and-digital-marketing",
+        "label": "Design & Digital Marketing"
+      },
+      {
+        "slug": "building-and-trades-services",
+        "label": "Building & Trades Services"
+      },
+      {
+        "slug": "automotive-services",
+        "label": "Auto Services"
+      },
+      {
+        "slug": "computer-and-it-services",
+        "label": "Computer & IT Services"
+      },
+      {
+        "slug": "repair-services",
+        "label": "Repair Services"
+      },
+      {
+        "slug": "cleaning-services",
+        "label": "Cleaning Services"
+      },
+      {
+        "slug": "printing-services",
+        "label": "Printing Services"
+      },
+      {
+        "slug": "manufacturing-services",
+        "label": "Manufacturing Services"
+      },
+      {
+        "slug": "removals-and-storage-services",
+        "label": "Logistics Services"
+      },
+      {
+        "slug": "legal-services",
+        "label": "Legal Services"
+      },
+      {
+        "slug": "recruitment-services",
+        "label": "Recruitment Services"
+      },
+      {
+        "slug": "rental-services",
+        "label": "Rental Services"
+      },
+      {
+        "slug": "chauffeur-and-airport-transfer-services",
+        "label": "Chauffeur & Airport Transfer Services"
+      },
+      {
+        "slug": "travel-agents-and-tours",
+        "label": "Travel Agents & Tours"
+      },
+      {
+        "slug": "classes-and-courses",
+        "label": "Classes & Courses"
+      },
+      {
+        "slug": "child-care-and-education-services",
+        "label": "Child Care & Education Services"
+      },
+      {
+        "slug": "health-and-beauty-services",
+        "label": "Health & Beauty Services"
+      },
+      {
+        "slug": "party-catering-and-event-services",
+        "label": "Party, Catering & Event Services"
+      },
+      {
+        "slug": "photography-and-video-services",
+        "label": "Photography & Video Services"
+      },
+      {
+        "slug": "landscaping-and-gardening-services",
+        "label": "Landscaping & Gardening Services"
+      },
+      {
+        "slug": "agriculture-and-farm-services",
+        "label": "Agriculture & Farm Services"
+      },
+      {
+        "slug": "tax-and-financial-services",
+        "label": "Accounting, Tax & Financial Services"
+      },
+      {
+        "slug": "fitness-and-personal-training-services",
+        "label": "Fitness & Personal Training Services"
+      },
+      {
+        "slug": "dj-and-entertainment-services",
+        "label": "DJ & Entertainment Services"
+      },
+      {
+        "slug": "wedding-venues-and-services",
+        "label": "Wedding Venues & Services"
+      },
+      {
+        "slug": "pet-services",
+        "label": "Pet Services"
+      },
+      {
+        "slug": "other-services",
+        "label": "Other Services"
+      }
+    ]
+  },
+  {
+    "slug": "repair-and-construction",
+    "label": "Repair & Construction",
+    "subcategories": [
+      {
+        "slug": "power-equipments",
+        "label": "Electrical Equipment"
+      },
+      {
+        "slug": "solar-energy-products",
+        "label": "Solar & Renewable"
+      },
+      {
+        "slug": "building-materials",
+        "label": "Building Materials & Supplies"
+      },
+      {
+        "slug": "plumbing-and-water-supply",
+        "label": "Plumbing & Water Systems"
+      },
+      {
+        "slug": "power-tools",
+        "label": "Electrical Hand Tools"
+      },
+      {
+        "slug": "hand-and-power-tools",
+        "label": "Hand Tools"
+      },
+      {
+        "slug": "measuring-and-layout-tools",
+        "label": "Measuring & Testing Tools"
+      },
+      {
+        "slug": "hardware-and-fasteners",
+        "label": "Hardware & Fasteners"
+      },
+      {
+        "slug": "doors",
+        "label": "Doors & Security"
+      },
+      {
+        "slug": "windows",
+        "label": "Windows & Glass"
+      },
+      {
+        "slug": "other-repair-and-construction-items",
+        "label": "Other Repair & Construction Items"
+      }
+    ]
+  },
+  {
+    "slug": "office-and-commercial-equipment-tools",
+    "label": "Commercial Equipment & Tools",
+    "subcategories": [
+      {
+        "slug": "medical-equipment",
+        "label": "Medical Equipment & Supplies"
+      },
+      {
+        "slug": "safety-equipment",
+        "label": "Safety Equipment & Protective Gear"
+      },
+      {
+        "slug": "manufacturing-equipments",
+        "label": "Manufacturing Equipment"
+      },
+      {
+        "slug": "manufacturing-materials-and-tools",
+        "label": "Manufacturing Materials & Supplies"
+      },
+      {
+        "slug": "store-equipments",
+        "label": "Retail & Store Equipment"
+      },
+      {
+        "slug": "restaurant-and-catering-equipment",
+        "label": "Restaurant & Catering Equipment"
+      },
+      {
+        "slug": "industrial-ovens",
+        "label": "Industrial Ovens"
+      },
+      {
+        "slug": "stationery",
+        "label": "Stationery & Office Equipment"
+      },
+      {
+        "slug": "salon-equipment",
+        "label": "Salon & Beauty Equipment"
+      },
+      {
+        "slug": "printing-equipment",
+        "label": "Printing & Graphics Equipment"
+      },
+      {
+        "slug": "stage-lighting-and-effects",
+        "label": "Stage & Event Equipment"
+      }
+    ]
+  },
+  {
+    "slug": "hobbies-art-sport",
+    "label": "Leisure & Activities",
+    "subcategories": [
+      {
+        "slug": "personal-mobility",
+        "label": "Personal Mobility"
+      },
+      {
+        "slug": "sports-bicycles-and-fitness",
+        "label": "Sports Equipment"
+      },
+      {
+        "slug": "massagers",
+        "label": "Massagers"
+      },
+      {
+        "slug": "musical-instruments",
+        "label": "Musical Instruments & Gear"
+      },
+      {
+        "slug": "books-and-games",
+        "label": "Books & Table Games"
+      },
+      {
+        "slug": "art-collectibles",
+        "label": "Arts, Crafts & Awards"
+      },
+      {
+        "slug": "camping-gear",
+        "label": "Outdoor Gear"
+      },
+      {
+        "slug": "hookah-and-vaporizers",
+        "label": "Smoking Accessories"
+      },
+      {
+        "slug": "cds-and-dvds",
+        "label": "Music & Video"
+      }
+    ]
+  },
+  {
+    "slug": "babies-and-kids",
+    "label": "Babies & Kids",
+    "subcategories": [
+      {
+        "slug": "toys",
+        "label": "Toys & Games"
+      },
+      {
+        "slug": "childrens-furniture",
+        "label": "Children's Furniture"
+      },
+      {
+        "slug": "childrens-clothing",
+        "label": "Children's Clothing"
+      },
+      {
+        "slug": "childrens-shoes",
+        "label": "Children's Shoes"
+      },
+      {
+        "slug": "babies-and-kids-accessories",
+        "label": "Babies & Kids Accessories"
+      },
+      {
+        "slug": "childrens-gear-and-safety",
+        "label": "Baby Gear & Equipment"
+      },
+      {
+        "slug": "baby-care",
+        "label": "Care & Feeding"
+      },
+      {
+        "slug": "maternity-and-pregnancy",
+        "label": "Maternity & Pregnancy"
+      },
+      {
+        "slug": "prams-and-strollers",
+        "label": "Transport & Safety"
+      },
+      {
+        "slug": "playground-equipment",
+        "label": "Playground Equipment"
+      }
+    ]
+  },
+  {
+    "slug": "agriculture-and-foodstuff",
+    "label": "Food, Agriculture & Farming",
+    "subcategories": [
+      {
+        "slug": "meals-and-drinks",
+        "label": "Food & Beverages"
+      },
+      {
+        "slug": "livestock-and-poultry",
+        "label": "Farm Animals"
+      },
+      {
+        "slug": "feeds-supplements-seeds",
+        "label": "Seeds & Fertilizers"
+      },
+      {
+        "slug": "farm-machinery-equipment",
+        "label": "Farm Machinery & Equipment"
+      },
+      {
+        "slug": "farm-animal-feed-supplements",
+        "label": "Farm Animal Feed & Supplements"
+      }
+    ]
+  },
+  {
+    "slug": "animals-and-pets",
+    "label": "Animals & Pets",
+    "subcategories": [
+      {
+        "slug": "pets-accessories",
+        "label": "Pet's Accessories"
+      },
+      {
+        "slug": "cats-and-kittens",
+        "label": "Cats & Kittens"
+      },
+      {
+        "slug": "dogs-and-puppies",
+        "label": "Dogs & Puppies"
+      },
+      {
+        "slug": "fish",
+        "label": "Fish"
+      },
+      {
+        "slug": "birds",
+        "label": "Birds"
+      },
+      {
+        "slug": "other-animals",
+        "label": "Other Animals"
+      }
+    ]
+  },
+  {
+    "slug": "jobs",
+    "label": "Jobs",
+    "subcategories": []
+  },
+  {
+    "slug": "seeking-work-cvs",
+    "label": "Seeking Work - CVs",
+    "subcategories": []
+  },
+  {
+    "slug": "business-and-industry",
+    "label": "Business & Industry",
+    "subcategories": [
+      {
+        "slug": "wholesale-and-bulk",
+        "label": "Wholesale & Bulk"
+      },
+      {
+        "slug": "business-for-sale-and-investment",
+        "label": "Business for Sale & Investment"
+      },
+      {
+        "slug": "import-export-and-logistics",
+        "label": "Import/Export & Logistics"
+      },
+      {
+        "slug": "business-services",
+        "label": "Business Services"
+      },
+      {
+        "slug": "price-statistics",
+        "label": "Price statistics"
+      },
+      {
+        "slug": "faq",
+        "label": "FAQ"
+      },
+      {
+        "slug": "sitemap",
+        "label": "All categories and searches"
+      }
+    ]
+  }
+]
